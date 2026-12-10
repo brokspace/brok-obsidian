@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- An Obsidian plugin in `plugin/` that searches Brokspace from inside a vault: the command "Search Brokspace"
+  runs `brok search --json` on this computer (no shell, no network, read only) and opens a result that is a note
+  of the vault. Desktop only; settings for the brok program and the workspace are validated; English and
+  Brazilian Portuguese. Built and tested in CI. It is not released and not submitted to the community plugin
+  store (brokspace/brok#105).
+
 ## [0.1.0] - Unreleased
 
 ### Added
