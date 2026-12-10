@@ -14,7 +14,10 @@ src/
   payload.rs   obsidian:sync and obsidian:synced
   tests.rs     contract tests against a fake HTTPS plugin
 shard.json     manifest: permissions, build
+plugin/        the Obsidian plugin (TypeScript, its own package.json, manifest.json and tests); unrelated to the shard code
 ```
+
+The plugin in `plugin/` runs the local `brok search --json` and makes no network request. Check it with `cd plugin && npm ci && npm run build && npm test`. Keep its rules: no shell, no `eval`, no remote code, results shown as text only, `isDesktopOnly: true`. It is not released and not submitted to the community store without a maintainer's decision.
 
 ## Build and test
 

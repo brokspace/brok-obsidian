@@ -12,6 +12,9 @@ A [Brokspace](https://github.com/brokspace/brok) shard that mirrors an
 [Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin, into a local,
 **read-only** copy that `brok search`, `brok ask` and your coding agents can use.
 
+This repository also holds an [Obsidian plugin](plugin/README.md) (in `plugin/`, TypeScript) that searches
+Brokspace from inside a vault through the local `brok`. It is separate from the shard and has its own checks.
+
 > **Not released yet.** It is tested against a fake server and has not yet been run against the real plugin.
 > If your vault already syncs to this machine (Obsidian Sync, Syncthing, git, iCloud), you do not need it:
 > point `memory.obsidian.vault` at that folder.

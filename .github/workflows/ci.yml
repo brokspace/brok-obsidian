@@ -42,3 +42,36 @@ jobs:
       - name: Test
         working-directory: shard
         run: cargo test --locked
+
+  # The Obsidian plugin in `plugin/` (TypeScript). It shares no code with the shard.
+  plugin:
+    name: obsidian plugin (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - run: npm ci
+      - name: Types and bundle
+        run: npm run build
+      - name: Test
+        run: npm test
+      - name: The bundle needs no network or dynamic code
+        if: runner.os == 'Linux'
+        run: |
+          if grep -nE "eval\(|new Function\(|XMLHttpRequest|fetch\(|require\(.(node:)?(http|https|net|tls|dgram)." main.js; then
+            echo "main.js uses the network or dynamic code"; exit 1
+          fi
+      - name: Manifest and versions agree
+        if: runner.os == 'Linux'
+        run: node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||m.isDesktopOnly!==true){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
