@@ -34,9 +34,11 @@ Settings in full: [Obsidian: memory and second brain](https://github.com/brokspa
 
 ### With BRAT (once there is a release)
 
+BRAT installs from the files attached to a GitHub release, so it works as soon as one exists.
+
 1. Install **Obsidian42 - BRAT** from Settings > Community plugins > Browse, and turn it on.
 2. Command palette > **BRAT: Add a beta plugin for testing**.
-3. Enter the address of the repository that holds the plugin release, then **Add plugin**.
+3. Enter `brokspace/brok-obsidian`, then **Add plugin**.
 4. Turn on **Brokspace** under Settings > Community plugins.
 
 ### Manually (works today)

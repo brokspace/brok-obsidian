@@ -5,7 +5,7 @@ Obsidian vault. The plugin runs `brok search --json` on **this computer** and sh
 result that is a note of the vault opens it.
 
 > **Not released yet, and not in the community plugin store.** Build it from source (below) or wait for a
-> release. It lives in the folder `plugin/` of the [brok-obsidian](https://github.com/brokspace/brok-obsidian)
+> release (which BRAT can install). It lives in the folder `plugin/` of the [brok-obsidian](https://github.com/brokspace/brok-obsidian)
 > repository, which is otherwise a [shard](../README.md) that mirrors a remote vault.
 
 Desktop only (`isDesktopOnly: true`): it starts a program, which mobile Obsidian cannot do.
@@ -35,9 +35,12 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/pl
 
 ### With BRAT
 
-[BRAT](https://github.com/TfTHacker/obsidian42-brat) installs a plugin from a GitHub release. There is no
-release yet, so this does not work today; the plugin lives in a subfolder of a repository that is also a shard,
-and a release for BRAT needs its own tag. The maintainers will say here when it is possible.
+[BRAT](https://github.com/TfTHacker/obsidian42-brat) installs a plugin from the assets of a GitHub release
+(`manifest.json`, `main.js`, `styles.css`), so it does not mind that the plugin lives in `plugin/`. Each release of
+this repository carries those three files (built by `.github/workflows/release.yml`; the tag must equal the
+version in `manifest.json`). In BRAT choose **Add a beta plugin for testing** and enter `brokspace/brok-obsidian`.
+There is no release yet, so this works from the first one. A repository only for the plugin is proposed in
+[#25](https://github.com/brokspace/brok-obsidian/issues/25).
 
 ## Use it
 
@@ -95,8 +98,9 @@ npm test
 tests (`test/`), including one that starts a stand-in `brok` to check that a hostile query arrives as one
 argument. `src/main.ts`, `src/modal.ts` and `src/settings-tab.ts` hold the Obsidian glue.
 
-To publish the plugin later: `npm version <x.y.z>` updates `manifest.json` and `versions.json`; a release needs
-`main.js`, `manifest.json` and `styles.css` as assets. Releases are the maintainers' decision.
+To publish the plugin: run `npm version <x.y.z>` here (it updates `manifest.json` and `versions.json`), commit, then
+the repository's tag `v<x.y.z>` makes the release workflow attach `main.js`, `manifest.json` and `styles.css`.
+Releases are the maintainers' decision.
 
 The messages are in English and Brazilian Portuguese (`src/i18n.ts`), chosen from Obsidian's language.
 

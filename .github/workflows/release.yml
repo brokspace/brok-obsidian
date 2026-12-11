@@ -4,6 +4,13 @@ name: Release
 # them, with `.sha256` checksums, to the GitHub release. The final job prints
 # the `releases` block to paste into shard.json so `brok shard install` can
 # download a verified binary instead of compiling from source.
+#
+# The same release also carries the Obsidian plugin (`plugin/`): manifest.json,
+# main.js and styles.css as assets, which is what BRAT installs. BRAT picks the
+# highest tag among all releases and reads those three assets, so every release
+# of this repository needs them, and the tag must equal plugin/manifest.json's
+# version (`npm version <x.y.z>` in plugin/ first). A mismatch fails the job and
+# the release stays a draft.
 
 on:
   push:
@@ -68,6 +75,39 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" --repo "$GITHUB_REPOSITORY" --clobber
 
+  # The Obsidian plugin for BRAT. Only reads the repository and builds with npm.
+  plugin:
+    needs: create-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: plugin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      - run: npm ci
+      - name: Build and test
+        run: npm run build && npm test
+      - name: The tag matches the plugin version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./manifest.json').version")"
+          [ "$TAG" = "v$version" ] || [ "$TAG" = "$version" ] || { echo "::error::tag $TAG does not match plugin/manifest.json version $version"; exit 1; }
+          node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+      - name: Attach manifest.json, main.js and styles.css
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" main.js manifest.json styles.css --repo "$GITHUB_REPOSITORY" --clobber
+
   manifest-snippet:
     needs: build
     runs-on: ubuntu-latest
@@ -93,9 +133,10 @@ jobs:
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
   # Assets are uploaded to a draft; publish only when every platform built,
-  # so `releases/latest/download/...` (used by the installers) never breaks.
+  # so `releases/latest/download/...` (used by the installers) never breaks. The
+  # plugin job is a need too: a release without the plugin files would break BRAT.
   publish:
-    needs: build
+    needs: [build, plugin]
     runs-on: ubuntu-latest
     steps:
       - name: Publish the release
