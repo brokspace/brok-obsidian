@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- [An end-user guide](docs/obsidian-guide.md) for Obsidian users: the plugin and the shard, install by BRAT or by hand, pointing brok at a vault, the first search and troubleshooting.
 - An Obsidian plugin in `plugin/` that searches Brokspace from inside a vault: the command "Search Brokspace"
   runs `brok search --json` on this computer (no shell, no network, read only) and opens a result that is a note
   of the vault. Desktop only; settings for the brok program and the workspace are validated; English and
