@@ -1,0 +1,99 @@
+# Using Brokspace with Obsidian
+
+Two separate pieces. You need the first one for sure, the second only for a vault on another machine.
+
+| Piece | What it does | Needed when |
+|---|---|---|
+| **Brokspace plugin** (in `plugin/`) | Adds the command "Search Brokspace" to Obsidian. It runs `brok search` on this computer. | You want to search from inside Obsidian. |
+| **brok-obsidian shard** | Copies a vault that lives on another machine into a read-only folder here. | The vault is not synced to this computer. |
+
+Status: neither has a release yet, so install both from source (below). BRAT works once a release exists.
+
+## 1. Requirements
+
+- Obsidian 1.4 or newer, on a desktop (Windows, macOS, Linux). Mobile is not supported.
+- [brok](https://brokspace.org/docs/getting-started) 0.20 or newer, and a workspace: a folder where you ran `brok init`.
+- To build from source: Node 24 and git. For the shard also Rust 1.89 or newer.
+
+## 2. Point brok at the vault
+
+Skip this section if you only want to search your code.
+
+```sh
+cd ~/my-workspace
+brok config set memory.obsidian.vault ~/Documents/Obsidian/Main
+brok config set memory.obsidian.search vault
+brok trust          # approve the vault once; brok asks for it
+brok search "a word from one of your notes"
+```
+
+If the last command shows a note of your vault, brok is ready. If not, see "Troubleshooting".
+Settings in full: [Obsidian: memory and second brain](https://github.com/brokspace/brok/blob/staging/docs/obsidian.md).
+
+## 3. Install the plugin
+
+### With BRAT (once there is a release)
+
+BRAT installs from the files attached to a GitHub release, so it works as soon as one exists.
+
+1. Install **Obsidian42 - BRAT** from Settings > Community plugins > Browse, and turn it on.
+2. Command palette > **BRAT: Add a beta plugin for testing**.
+3. Enter `brokspace/brok-obsidian`, then **Add plugin**.
+4. Turn on **Brokspace** under Settings > Community plugins.
+
+### Manually (works today)
+
+```sh
+git clone https://github.com/brokspace/brok-obsidian
+cd brok-obsidian/plugin
+npm ci
+npm run build
+```
+
+Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/brokspace/` (create the
+folder). In Obsidian, turn on **Brokspace** under Settings > Community plugins (turn off Restricted mode first).
+
+## 4. Configure the plugin
+
+Settings > Brokspace:
+
+| Setting | What to enter |
+|---|---|
+| brok program | `brok`. If Obsidian cannot find it (common on macOS), the full path: `which brok` shows it. |
+| Brokspace workspace | The absolute folder where you ran `brok init`. Leave empty if the vault itself is the workspace. |
+
+Press **Check**. It must say "brok ... is ready in ...". If it says the folder is not a workspace, run `brok init` there.
+
+## 5. First search
+
+1. Open the command palette and run **Search Brokspace**.
+2. Type at least two characters and wait a moment.
+3. Press Enter on a result. A note of the vault opens. A result outside the vault (code, for example) shows its
+   path, and Enter copies the path.
+
+## 6. A vault on another machine (the shard)
+
+Only if the vault is not synced to this computer (Obsidian Sync, Syncthing, git and iCloud need no shard: use section 2).
+
+1. On the machine with the vault, install the **Local REST API** community plugin and copy its API key.
+2. Save its certificate from `<url>/obsidian-local-rest-api.crt` as `.brokspace/obsidian-ca.crt` in your workspace.
+3. `export OBSIDIAN_API_KEY=<the key>` in the shell where you start brok. Never put the key in `brok.yml`.
+4. `brok shard install https://github.com/brokspace/brok-obsidian` (builds from source; needs Rust).
+5. Add the settings from the [README](../README.md#set-it-up), then `brok restart`. The copy is made at start and every 15 minutes.
+6. Search as in section 5. The shard only reads your vault; it never changes it.
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| `Cannot run brok` | Put the full path of brok in the plugin settings. |
+| `The Brokspace workspace folder does not exist` | Fix the absolute path in the settings. |
+| Check says it is not a workspace | Run `brok init` in that folder. |
+| `brok did not answer with the expected JSON` | Update brok to 0.20 or newer. |
+| `brok did not answer within N seconds` | Raise the time limit in the settings, or run `brok index` once. |
+| Search finds code but no notes | Redo section 2 (`memory.obsidian.search vault`, then `brok trust`). |
+| The command is missing | The plugin is off, or the three files are not directly in `.obsidian/plugins/brokspace/`. |
+| Notes from the remote vault never appear | `brok bus tail 'obsidian:*'` shows why. Usual causes: a wrong `ca_file` or API key, or the REST plugin is not running. |
+| "No results" | `brok search "<same words>"` in a terminal inside the workspace. Same answer: brok has nothing. Different: the plugin settings point to another workspace. |
+
+Still stuck? `brok doctor` prints where brok keeps its state; open an issue with its output and the text of the message.

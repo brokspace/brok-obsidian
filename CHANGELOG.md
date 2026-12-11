@@ -10,9 +10,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - Dependabot no longer proposes major updates of `typescript` and `@types/node` for the plugin (TypeScript 7 does not build it without a tsconfig migration, and the Node types stay on the Node line the plugin can rely on). Minor and patch updates are unchanged ([#21](https://github.com/brokspace/brok-obsidian/issues/21)).
 - The pull request template asks for `Closes #<issue-number>` and for an approved issue (`ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`) within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md); see [Pull requests start with an issue](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue).
+- CI: the `Issue first` check (`issue / check`, not required) and its report. A pull request from a fork without a linked, approved issue fails the check, gets the `needs-issue` label and one comment; bots, release automation and maintainers are not checked ([brokspace/.github#41](https://github.com/brokspace/.github/issues/41)).
 
 ### Added
 
+- [An end-user guide](docs/obsidian-guide.md) for Obsidian users: the plugin and the shard, install by BRAT or by hand, pointing brok at a vault, the first search and troubleshooting.
+- The release workflow also builds the Obsidian plugin and attaches `manifest.json`, `main.js` and `styles.css` to the release, so BRAT can install it from this repository (brokspace/brok-obsidian#24). The tag must equal `plugin/manifest.json`'s version, and the release is published only when the plugin job passed. A plugin-only repository is proposed in #25.
 - An Obsidian plugin in `plugin/` that searches Brokspace from inside a vault: the command "Search Brokspace"
   runs `brok search --json` on this computer (no shell, no network, read only) and opens a result that is a note
   of the vault. Desktop only; settings for the brok program and the workspace are validated; English and
