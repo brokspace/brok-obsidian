@@ -14,6 +14,7 @@ A [Brokspace](https://github.com/brokspace/brok) shard that mirrors an
 
 This repository also holds an [Obsidian plugin](plugin/README.md) (in `plugin/`, TypeScript) that searches
 Brokspace from inside a vault through the local `brok`. It is separate from the shard and has its own checks.
+New to Obsidian with Brokspace? Start with the [Obsidian guide](docs/obsidian-guide.md): install, first search and troubleshooting.
 
 > **Not released yet.** It is tested against a fake server and has not yet been run against the real plugin.
 > If your vault already syncs to this machine (Obsidian Sync, Syncthing, git, iCloud), you do not need it:
