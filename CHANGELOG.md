@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- Dependabot no longer proposes major updates of `typescript` and `@types/node` for the plugin (TypeScript 7 does not build it without a tsconfig migration, and the Node types stay on the Node line the plugin can rely on). Minor and patch updates are unchanged ([#21](https://github.com/brokspace/brok-obsidian/issues/21)).
 - The pull request template asks for `Closes #<issue-number>` and for an approved issue (`ready-for-agent`, `ready-for-human`, `help wanted` or `good first issue`) within [SCOPE.md](https://github.com/brokspace/brok/blob/main/SCOPE.md); see [Pull requests start with an issue](https://github.com/brokspace/.github/blob/main/CONTRIBUTING.md#pull-requests-start-with-an-issue).
 
 ### Added
