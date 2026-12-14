@@ -106,4 +106,4 @@ The messages are in English and Brazilian Portuguese (`src/i18n.ts`), chosen fro
 
 ## License
 
-MIT or Apache-2.0, at your option.
+Licensed under the [MIT license](../LICENSE).
