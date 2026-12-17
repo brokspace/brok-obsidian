@@ -117,4 +117,6 @@ cargo fmt --check
 
 ## License
 
-MIT or Apache-2.0, at your option.
+Licensed under the [MIT license](LICENSE). Unless you explicitly state otherwise, any contribution
+intentionally submitted for inclusion in this repository by you shall be licensed under the MIT license, without
+any additional terms or conditions.
