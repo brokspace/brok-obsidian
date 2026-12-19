@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Obsidian plugin, community store guidelines ([brokspace/brok#105](https://github.com/brokspace/brok/issues/105)): the command is now "Search" (Obsidian shows it as "Brokspace: Search"; a command name must not repeat the plugin name), and the settings tab no longer starts with a heading named after the plugin. `manifest.json` and `versions.json` are also kept at the repository root, where the community store reads them; `npm version` updates both copies and CI fails when they differ. The release workflow also runs on a tag without `v` (`0.1.0`), the form the store downloads from.
+
 ### Changed
 
 - License: now MIT only (a single `LICENSE` file, `license = "MIT"` in the manifests and in the plugin's `package.json`); no release was published under MIT OR Apache-2.0 ([#33](https://github.com/brokspace/brok-obsidian/issues/33)).

@@ -74,4 +74,4 @@ jobs:
           fi
       - name: Manifest and versions agree
         if: runner.os == 'Linux'
-        run: node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||m.isDesktopOnly!==true){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+        run: node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||m.isDesktopOnly!==true||JSON.stringify(require('../manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('../versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"

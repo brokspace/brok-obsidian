@@ -4,7 +4,7 @@ Two separate pieces. You need the first one for sure, the second only for a vaul
 
 | Piece | What it does | Needed when |
 |---|---|---|
-| **Brokspace plugin** (in `plugin/`) | Adds the command "Search Brokspace" to Obsidian. It runs `brok search` on this computer. | You want to search from inside Obsidian. |
+| **Brokspace plugin** (in `plugin/`) | Adds the command "Brokspace: Search" to Obsidian. It runs `brok search` on this computer. | You want to search from inside Obsidian. |
 | **brok-obsidian shard** | Copies a vault that lives on another machine into a read-only folder here. | The vault is not synced to this computer. |
 
 Status: neither has a release yet, so install both from source (below). BRAT works once a release exists.
@@ -66,7 +66,7 @@ Press **Check**. It must say "brok ... is ready in ...". If it says the folder i
 
 ## 5. First search
 
-1. Open the command palette and run **Search Brokspace**.
+1. Open the command palette and run **Brokspace: Search**.
 2. Type at least two characters and wait a moment.
 3. Press Enter on a result. A note of the vault opens. A result outside the vault (code, for example) shows its
    path, and Enter copies the path.

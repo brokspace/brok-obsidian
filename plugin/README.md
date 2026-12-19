@@ -46,7 +46,7 @@ There is no release yet, so this works from the first one. A repository only for
 
 1. Open the settings of **Brokspace** and check them (below). **Check** runs brok in the workspace and tells you
    what it found.
-2. Run the command **Search Brokspace** from the command palette (bind it to a key if you like).
+2. Run the command **Brokspace: Search** from the command palette. It has no default hotkey; bind one under Settings > Hotkeys if you like.
 3. Type at least two characters and wait a moment: results appear as brok answers. Enter opens a note of the
    vault. Any other result (code in the workspace, a memory kept outside the vault) is listed with its path, and
    Enter copies the path.

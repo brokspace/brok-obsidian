@@ -10,7 +10,7 @@
     "dev": "node esbuild.config.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "version": "node version-bump.mjs && git add manifest.json versions.json"
+    "version": "node version-bump.mjs && git add manifest.json versions.json ../manifest.json ../versions.json"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
