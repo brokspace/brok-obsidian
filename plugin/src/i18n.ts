@@ -2,7 +2,7 @@
 // language the user chose in localStorage (`getLanguage()` exists from 1.8.0).
 
 const en = {
-  'command.search': 'Search Brokspace',
+  'command.search': 'Search',
   'modal.placeholder': 'Search code, decisions and notes with Brokspace',
   'modal.instructions.open': 'to open',
   'modal.instructions.dismiss': 'to close',
@@ -19,7 +19,6 @@ const en = {
   'error.invalid': 'brok did not answer with the expected JSON. Is it up to date?',
   'error.failed': 'brok failed: {detail}',
   'error.noVault': 'This vault is not on a local folder, so Brokspace cannot open results here.',
-  'settings.heading': 'Brokspace',
   'settings.privacy':
     'Searches run the brok program on this computer. The plugin makes no network request and sends nothing anywhere else.',
   'settings.brokPath.name': 'brok program',
@@ -48,7 +47,7 @@ const en = {
 export type MessageKey = keyof typeof en;
 
 const ptBR: Record<MessageKey, string> = {
-  'command.search': 'Buscar no Brokspace',
+  'command.search': 'Buscar',
   'modal.placeholder': 'Busque código, decisões e notas com o Brokspace',
   'modal.instructions.open': 'para abrir',
   'modal.instructions.dismiss': 'para fechar',
@@ -66,7 +65,6 @@ const ptBR: Record<MessageKey, string> = {
   'error.invalid': 'O brok não respondeu com o JSON esperado. Ele está atualizado?',
   'error.failed': 'O brok falhou: {detail}',
   'error.noVault': 'Este cofre não está em uma pasta local, então o Brokspace não consegue abrir resultados aqui.',
-  'settings.heading': 'Brokspace',
   'settings.privacy':
     'As buscas executam o programa brok neste computador. O plugin não faz nenhuma requisição de rede e não envia nada para outro lugar.',
   'settings.brokPath.name': 'Programa brok',

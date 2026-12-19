@@ -11,3 +11,7 @@ writeFileSync('manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
 const versions = JSON.parse(readFileSync('versions.json', 'utf8'));
 versions[target] = minAppVersion;
 writeFileSync('versions.json', `${JSON.stringify(versions, null, 2)}\n`);
+
+// The community store reads manifest.json (and versions.json) at the repository root.
+writeFileSync('../manifest.json', `${JSON.stringify(manifest, null, 2)}\n`);
+writeFileSync('../versions.json', `${JSON.stringify(versions, null, 2)}\n`);

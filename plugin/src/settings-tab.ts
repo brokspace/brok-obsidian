@@ -22,7 +22,6 @@ export class BrokspaceSettingTab extends PluginSettingTab {
   display(): void {
     const { containerEl } = this;
     containerEl.empty();
-    new Setting(containerEl).setName(t('settings.heading')).setHeading();
     containerEl.createEl('p', { text: t('settings.privacy') });
 
     this.field('brokPath', 'settings.brokPath', brokPathProblem, 'brok', (value) => {
