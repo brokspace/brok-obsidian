@@ -14,7 +14,7 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "[0-9]+.[0-9]+.[0-9]+"]
 
 permissions:
   contents: write
@@ -102,7 +102,7 @@ jobs:
           set -euo pipefail
           version="$(node -p "require('./manifest.json').version")"
           [ "$TAG" = "v$version" ] || [ "$TAG" = "$version" ] || { echo "::error::tag $TAG does not match plugin/manifest.json version $version"; exit 1; }
-          node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+          node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('../manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('../versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
       - name: Attach manifest.json, main.js and styles.css
         env:
           GH_TOKEN: ${{ github.token }}

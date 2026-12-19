@@ -1,0 +1,10 @@
+{
+  "id": "brokspace",
+  "name": "Brokspace",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Search your code, decisions and notes with Brokspace from inside the vault. It runs the brok on this computer; nothing is sent anywhere else.",
+  "author": "Brokspace contributors",
+  "authorUrl": "https://github.com/brokspace",
+  "isDesktopOnly": true
+}
