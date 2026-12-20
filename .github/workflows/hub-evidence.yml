@@ -26,3 +26,5 @@ jobs:
       namespace: brokspace
       name: brok-obsidian
       version: ${{ inputs.version }}
+      # Native shard: the checker places this release binary at shard.json's entrypoint.
+      entrypoint-asset: brok-obsidian-linux-x86_64
