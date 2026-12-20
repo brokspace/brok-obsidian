@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Shard Hub
 
-- `hub-evidence.yml` records the brok-shard-check (v0.2.0) result for a published version on the Shard Hub: `gh workflow run hub-evidence.yml --ref v<version> -f version=<version>`. `shard-check.yml` runs the same checker on pull requests. `shard.json` declares its `$schema`.
+- `hub-evidence.yml` records the brok-shard-check (v0.2.0) result for a published version on the Shard Hub: `gh workflow run hub-evidence.yml --ref v<version> -f version=<version>`. `shard-check.yml` runs the same checker on pull requests. `shard.json` declares its `$schema` and a `purpose` for its permissions.
 
 ### Plugin 0.1.2
 
