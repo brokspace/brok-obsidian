@@ -51,16 +51,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    defaults:
-      run:
-        working-directory: plugin
+    # From the repository root, exactly as a reviewer reproduces main.js.
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: plugin/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - name: Types and bundle
         run: npm run build
@@ -74,4 +72,4 @@ jobs:
           fi
       - name: Manifest and versions agree
         if: runner.os == 'Linux'
-        run: node -e "const m=require('./manifest.json'),v=require('./versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||m.isDesktopOnly!==true||JSON.stringify(require('../manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('../versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+        run: node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||m.isDesktopOnly!==true||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"

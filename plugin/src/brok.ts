@@ -3,8 +3,6 @@
 // argument list and no shell, so a query is never interpreted by one.
 
 import { execFile as nodeExecFile } from 'node:child_process';
-import { statSync } from 'node:fs';
-import * as nodePath from 'node:path';
 import { cleanLine } from './sanitize';
 import type { BrokspaceSettings } from './settings';
 
@@ -58,8 +56,6 @@ export interface Environment {
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
   home: string;
-  isDirectory(path: string): boolean;
-  isFile(path: string): boolean;
 }
 
 export function systemEnvironment(home: string): Environment {
@@ -68,41 +64,14 @@ export function systemEnvironment(home: string): Environment {
     env: process.env,
     platform: process.platform,
     home,
-    isDirectory: (path) => {
-      try {
-        return statSync(path).isDirectory();
-      } catch {
-        return false;
-      }
-    },
-    isFile: (path) => {
-      try {
-        return statSync(path).isFile();
-      } catch {
-        return false;
-      }
-    },
   };
 }
 
 /**
- * On Windows, starting a bare name searches the current folder first, and the
- * workspace can be a repository somebody else wrote. So look the name up on
- * PATH here (only `.exe`: a `.cmd` needs a shell) and start the full path.
- * Elsewhere the system lookup is used, which does not search the current folder.
+ * Error text brok prints when the folder given with `-C` is missing or is not a
+ * folder. The plugin does not look at the disk itself; brok reports it.
  */
-export function resolveProgram(name: string, env: Environment): string {
-  if (env.platform !== 'win32' || /[\\/]/.test(name)) return name;
-  const file = /\.exe$/i.test(name) ? name : `${name}.exe`;
-  const pathValue = env.env.Path ?? env.env.PATH ?? '';
-  for (const dir of pathValue.split(';')) {
-    const folder = dir.trim().replace(/^"(.*)"$/, '$1');
-    if (folder.length === 0 || !nodePath.win32.isAbsolute(folder)) continue;
-    const candidate = nodePath.win32.join(folder, file);
-    if (env.isFile(candidate)) return candidate;
-  }
-  return name;
-}
+const MISSING_WORKSPACE = /no such file or directory|not found|does not exist|cannot find|not a directory/i;
 
 export function searchArguments(query: string, limit: number, workspace: string): string[] {
   // `--` ends the options, so a query that starts with `-` is still a query.
@@ -160,12 +129,16 @@ function run(
   settings: BrokspaceSettings,
   args: string[],
   signal: AbortSignal,
+  workspace: string,
 ): Promise<string> {
-  const program = resolveProgram(settings.brokPath, env);
   return new Promise<string>((resolve, reject) => {
     if (signal.aborted) return reject(new BrokError('aborted'));
+    // A bare name is looked up on PATH by the system (on Windows, `.exe` only:
+    // there is no shell). The working folder is the home folder, never the
+    // workspace, so a program in a repository somebody else wrote is not started.
+    // A program that is not found is reported as ENOENT.
     env.execFile(
-      program,
+      settings.brokPath,
       args,
       {
         // Not the workspace: a relative program name must never be found there.
@@ -183,6 +156,7 @@ function run(
         if (error.code === 'ENOENT') return reject(new BrokError('not-found', settings.brokPath));
         if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return reject(new BrokError('too-large'));
         if (error.killed) return reject(new BrokError('timeout', String(settings.timeoutSecs)));
+        if (MISSING_WORKSPACE.test(err) && err.includes(workspace)) return reject(new BrokError('workspace', workspace));
         reject(new BrokError('failed', cleanLine(err || error.message, 300)));
       },
     );
@@ -196,8 +170,7 @@ export async function search(
   query: string,
   signal: AbortSignal,
 ): Promise<Hit[]> {
-  if (!env.isDirectory(workspace)) throw new BrokError('workspace', workspace);
-  const stdout = await run(env, settings, searchArguments(query, settings.limit, workspace), signal);
+  const stdout = await run(env, settings, searchArguments(query, settings.limit, workspace), signal, workspace);
   return parseHits(stdout);
 }
 
@@ -213,8 +186,7 @@ export async function probe(
   workspace: string,
   signal: AbortSignal,
 ): Promise<Probe> {
-  if (!env.isDirectory(workspace)) throw new BrokError('workspace', workspace);
-  const stdout = await run(env, settings, ['status', '--json', '-C', workspace], signal);
+  const stdout = await run(env, settings, ['status', '--json', '-C', workspace], signal, workspace);
   let document: unknown;
   try {
     document = JSON.parse(stdout);
