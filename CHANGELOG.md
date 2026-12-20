@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Plugin 0.1.3
+
+Fixes from the Obsidian automated plugin review.
+
+- The search modal's `onChooseSuggestion` is synchronous again, as `SuggestModal` declares it: it starts the open-or-copy work with `void`, and that work reports any failure (including a note that fails to open) with a Notice. Fixes "Promise-returning method provided where a void return was expected".
+- Removed a redundant type assertion in `paths.ts`.
+- Lint: `npm run lint` runs ESLint with Obsidian's official `eslint-plugin-obsidianmd` recommended config and the typescript-eslint type-aware rules `no-misused-promises`, `no-unnecessary-type-assertion` and `no-floating-promises`, with no warnings allowed. CI runs it on every pull request, so the review's warnings are caught before a release.
+
 ### Shard 0.1.2
 
 - First shard release for the Shard Hub: the `v0.1.2` tag carries `hub-evidence.yml`, and `shard.json` has `$schema` and `purpose`. No code changes since 0.1.1.

@@ -78,10 +78,20 @@ export class SearchModal extends SuggestModal<Hit> {
     if (preview.length > 0) el.createDiv({ cls: 'brokspace-hit-snippet', text: preview });
   }
 
-  async onChooseSuggestion(hit: Hit): Promise<void> {
+  onChooseSuggestion(hit: Hit): void {
+    void this.choose(hit);
+  }
+
+  /** Opens a vault note, or copies the path of a hit outside the vault. Reports failures with a Notice. */
+  async choose(hit: Hit): Promise<void> {
     const place = this.place(hit);
     if (place.kind === 'vault') {
-      const opened = await this.opener.openNote(place.path, hit.startLine);
+      let opened = false;
+      try {
+        opened = await this.opener.openNote(place.path, hit.startLine);
+      } catch {
+        opened = false;
+      }
       if (!opened) new Notice(t('notice.gone', { path: cleanLine(place.path, 200) }));
       return;
     }
