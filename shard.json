@@ -1,6 +1,6 @@
 {
   "name": "brok-obsidian",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Mirrors a remote Obsidian vault (Local REST API plugin) into a local, read-only copy",
   "authors": ["Brokspace contributors"],
   "license": "MIT",
