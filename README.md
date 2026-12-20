@@ -5,22 +5,56 @@
   </picture>
 </p>
 
-# brok-obsidian
+# Brokspace
+
+The Brokspace plugin for [Obsidian](https://obsidian.md): search your code, decisions and notes with
+[Brokspace](https://github.com/brokspace/brok) from inside a vault, through the `brok` installed on this computer.
+Install, settings and build: [plugin/README.md](plugin/README.md). New to Obsidian with Brokspace? Start with the
+[Obsidian guide](docs/obsidian-guide.md).
+
+This repository also holds the [brok-obsidian shard](#the-brok-obsidian-shard) (Rust), which mirrors a vault on
+another machine. The two are separate and have their own checks and releases.
+
+## Disclosures
+
+- **Runs a local program.** The plugin starts the `brok` executable on this computer (the "brok program"
+  setting: a command name looked up on PATH, or an absolute path) with `child_process.execFile`, no shell and a
+  fixed argument list (`brok search --json ...`, and `brok status --json` for "Check brok"). The
+  search text is passed as one argument and is never interpreted by a shell.
+- **What it reads.** brok's JSON output, and the file system only to check that the Brokspace workspace folder
+  exists and, on Windows, to find `brok.exe` on PATH. Notes are opened through Obsidian's vault API. brok itself
+  reads the Brokspace workspace and, if you configured it, the vault.
+- **No network.** The plugin makes no network request and sends nothing anywhere. (brok is a separate program
+  with its own settings.)
+- **Clipboard.** Only written, and only when you choose a result outside the vault: its path is copied so you can
+  open it elsewhere. The plugin never reads the clipboard.
+- **Desktop only** (`isDesktopOnly: true`): starting a program is not possible on mobile.
+- Settings are stored with Obsidian's plugin data (`data.json`); no `localStorage`.
+
+## Releases
+
+- **Plugin:** bare `X.Y.Z` tags (for example `0.1.1`), equal to `plugin/manifest.json`'s version. The release has
+  only `main.js`, `manifest.json` and `styles.css`, with GitHub build provenance attestations
+  (`gh attestation verify main.js --repo brokspace/brok-obsidian`). It is never marked "latest".
+- **Shard:** `v*` tags (for example `v0.2.0`), with the binaries for 5 platforms and `.sha256` files. The Hub and
+  brok-shard-check pin attestations to `release.yml@refs/tags/v<version>`, and the installers use
+  `releases/latest`, so shard releases keep the `v` prefix and are marked "latest".
+- **Reproducible build:** `npm ci && npm run build` at the repository root builds `main.js` (also copied to
+  `plugin/main.js`), the same file the plugin release ships.
+
+## The brok-obsidian shard
 
 A [Brokspace](https://github.com/brokspace/brok) shard that mirrors an
 [Obsidian](https://obsidian.md) vault on **another machine or device**, through the community
 [Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin, into a local,
 **read-only** copy that `brok search`, `brok ask` and your coding agents can use.
 
-This repository also holds an [Obsidian plugin](plugin/README.md) (in `plugin/`, TypeScript) that searches
-Brokspace from inside a vault through the local `brok`. It is separate from the shard and has its own checks.
-New to Obsidian with Brokspace? Start with the [Obsidian guide](docs/obsidian-guide.md): install, first search and troubleshooting.
 
 > **Not released yet.** It is tested against a fake server and has not yet been run against the real plugin.
 > If your vault already syncs to this machine (Obsidian Sync, Syncthing, git, iCloud), you do not need it:
 > point `memory.obsidian.vault` at that folder.
 
-## Set it up
+### Set it up
 
 You need brok 0.9 or newer (for `memory.obsidian.read_only`) and the plugin enabled in Obsidian.
 
@@ -53,13 +87,13 @@ You need brok 0.9 or newer (for `memory.obsidian.read_only`) and the plugin enab
 4. `brok restart`. The vault is mirrored at start, every 15 minutes, and when you ask:
    `brok bus emit obsidian:sync '{}'`. Follow it with `brok bus tail 'obsidian:*'`.
 
-### A vault on another machine
+#### A vault on another machine
 
 The plugin's certificate is only valid for `127.0.0.1`, `localhost`, its binding host and the extra names you
 add in its settings. Prefer a private tunnel over opening the plugin to a network, for example
 `ssh -L 27124:127.0.0.1:27124 you@desktop` and keep `url: https://127.0.0.1:27124`.
 
-## Settings
+### Settings
 
 | Setting | Default | Description |
 |---|---|---|
@@ -73,7 +107,7 @@ add in its settings. Prefer a private tunnel over opening the plugin to a networ
 | `max_total_bytes` | `67108864` | |
 | `max_depth` | `16` | Folder depth. |
 
-## What it does and does not do
+### What it does and does not do
 
 - **Only reads.** The shard sends nothing but `GET` requests, although the API key could change or delete
   notes. It never writes to your vault.
@@ -92,7 +126,7 @@ add in its settings. Prefer a private tunnel over opening the plugin to a networ
 Brokspace's shard sandbox is advisory: these limits are enforced by this shard's code and tests. The design and
 threat model are in [brok's ADR 0016](https://github.com/brokspace/brok/blob/staging/docs/adr/0016-remote-obsidian-vaults-by-mirroring.md).
 
-## Learn from this shard
+### Learn from this shard
 
 Writing your own shard? Start with [Write your first shard](https://github.com/brokspace/brok/blob/staging/docs/shard-tutorial.md);
 this one shows how to connect to a service outside the machine:
@@ -107,7 +141,7 @@ this one shows how to connect to a service outside the machine:
 | Keep local data correct when a run fails half way | `src/mirror.rs` |
 | Test against a fake server | `src/tests.rs` |
 
-## Development
+### Development
 
 ```sh
 cargo test
@@ -115,7 +149,7 @@ cargo clippy --all-targets -- -D warnings
 cargo fmt --check
 ```
 
-## License
+### License
 
 Licensed under the [MIT license](LICENSE). Unless you explicitly state otherwise, any contribution
 intentionally submitted for inclusion in this repository by you shall be licensed under the MIT license, without

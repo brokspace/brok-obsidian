@@ -26,8 +26,14 @@ export interface Problem {
   vars?: Record<string, string | number>;
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: this is exactly what is rejected
-const CONTROL = /[\u0000-\u001f\u007f]/;
+/** A C0 control character (U+0000 to U+001F) or DEL (U+007F). */
+function hasControl(text: string): boolean {
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) return true;
+  }
+  return false;
+}
 
 type PathApi = Pick<typeof nodePath, 'isAbsolute'>;
 
@@ -39,7 +45,7 @@ type PathApi = Pick<typeof nodePath, 'isAbsolute'>;
 export function brokPathProblem(value: string, api: PathApi = nodePath): Problem | null {
   const text = value.trim();
   if (text.length === 0) return { key: 'problem.brokPathEmpty' };
-  if (text.length > 1024 || CONTROL.test(text)) return { key: 'problem.brokPathChars' };
+  if (text.length > 1024 || hasControl(text)) return { key: 'problem.brokPathChars' };
   const bare = !/[\\/]/.test(text);
   if (!bare && !api.isAbsolute(text)) return { key: 'problem.brokPathRelative' };
   return null;
@@ -48,7 +54,7 @@ export function brokPathProblem(value: string, api: PathApi = nodePath): Problem
 export function workspaceProblem(value: string, api: PathApi = nodePath): Problem | null {
   const text = value.trim();
   if (text.length === 0) return null;
-  if (text.length > 4096 || CONTROL.test(text)) return { key: 'problem.workspaceChars' };
+  if (text.length > 4096 || hasControl(text)) return { key: 'problem.workspaceChars' };
   if (!(text === '~' || /^~[\\/]/.test(text) || api.isAbsolute(text))) {
     return { key: 'problem.workspaceRelative' };
   }

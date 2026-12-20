@@ -1,5 +1,5 @@
 import { homedir } from 'node:os';
-import { FileSystemAdapter, Notice, Plugin, TFile } from 'obsidian';
+import { FileSystemAdapter, Notice, Plugin, TFile, getLanguage } from 'obsidian';
 import { BrokError, type Environment, type Hit, probe, search, systemEnvironment } from './brok';
 import { setLanguage, t } from './i18n';
 import { type Opener, SearchModal } from './modal';
@@ -14,7 +14,7 @@ export default class BrokspacePlugin extends Plugin {
   private readonly running = new Set<AbortController>();
 
   async onload(): Promise<void> {
-    setLanguage(window.localStorage.getItem('language'));
+    setLanguage(getLanguage());
     this.settings = normalizeSettings(await this.loadData());
     this.addSettingTab(new BrokspaceSettingTab(this.app, this));
     this.addCommand({
