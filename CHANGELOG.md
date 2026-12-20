@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Plugin releases are automatic: when a plugin version bump reaches main, the new `plugin-tag.yml` workflow creates the bare `X.Y.Z` tag (skipped if it already exists) and calls `plugin-release.yml`, which publishes the release with only `main.js`, `manifest.json` and `styles.css`, never as a draft and never as "latest". Re-running it on an existing release removes any other asset. It can also be run by hand with `gh workflow run plugin-release.yml -f tag=X.Y.Z`.
+
 ### Plugin 0.1.1
 
 Fixes from the Obsidian community store review.
