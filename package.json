@@ -1,11 +1,23 @@
 {
   "name": "brokspace-obsidian",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
-  "description": "Builds the Brokspace Obsidian plugin in plugin/; `npm ci && npm run build` reproduces the released main.js",
+  "description": "The Brokspace Obsidian plugin (sources in plugin/). `npm ci && npm run build` at the root builds the released main.js",
   "license": "MIT",
+  "main": "main.js",
   "scripts": {
-    "build": "npm ci --prefix plugin && npm run build --prefix plugin && node -e \"require('node:fs').copyFileSync('plugin/main.js','main.js')\"",
-    "test": "npm test --prefix plugin"
+    "build": "tsc --noEmit -p plugin && node plugin/esbuild.config.mjs production",
+    "dev": "node plugin/esbuild.config.mjs",
+    "typecheck": "tsc --noEmit -p plugin",
+    "test": "vitest run --config plugin/vitest.config.mts",
+    "version": "node plugin/version-bump.mjs && git add manifest.json versions.json plugin/manifest.json plugin/versions.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.0",
+    "obsidian": "1.16.0",
+    "tslib": "^2.8.0",
+    "typescript": "^5.8.0",
+    "vitest": "^5.1.2"
   }
 }

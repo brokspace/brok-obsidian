@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
       - name: Validate manifest.json, versions.json and package.json
         run: |
-          node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./plugin/package.json');if(!/^\d+\.\d+\.\d+$/.test(m.version)||v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+          node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./package.json');if(!/^\d+\.\d+\.\d+$/.test(m.version)||v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
       - name: Create the tag if it does not exist
         id: tag
         env:

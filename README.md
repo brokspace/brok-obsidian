@@ -17,17 +17,18 @@ another machine. The two are separate and have their own checks and releases.
 
 ## Disclosures
 
-- **Runs a local program.** The plugin starts the `brok` executable on this computer (the "brok program"
-  setting: a command name looked up on PATH, or an absolute path) with `child_process.execFile`, no shell and a
-  fixed argument list (`brok search --json ...`, and `brok status --json` for "Check brok"). The
+- **Runs a local program (`child_process`).** This is the plugin's whole purpose: it is a front end for the local
+  brok CLI. It starts the `brok` executable on this computer (the "brok program" setting: a command name looked up
+  on PATH by the system, or an absolute path) with `child_process.execFile` only, never `exec` or `spawn` with a
+  shell, from the home folder (never the workspace), with a fixed argument list (`brok search --json ...`, and `brok status --json` for "Check brok"). The
   search text is passed as one argument and is never interpreted by a shell.
-- **What it reads.** brok's JSON output, and the file system only to check that the Brokspace workspace folder
-  exists and, on Windows, to find `brok.exe` on PATH. Notes are opened through Obsidian's vault API. brok itself
+- **What it reads.** brok's JSON output only. The plugin does not use `fs` or read files itself; a missing
+  workspace folder or brok program is reported from brok's error and `execFile`'s `ENOENT`. Notes are opened through Obsidian's vault API. brok itself
   reads the Brokspace workspace and, if you configured it, the vault.
 - **No network.** The plugin makes no network request and sends nothing anywhere. (brok is a separate program
   with its own settings.)
 - **Clipboard.** Only written, and only when you choose a result outside the vault: its path is copied so you can
-  open it elsewhere. The plugin never reads the clipboard.
+  open it elsewhere, with `navigator.clipboard.writeText`. The plugin never reads the clipboard.
 - **Desktop only** (`isDesktopOnly: true`): starting a program is not possible on mobile.
 - Settings are stored with Obsidian's plugin data (`data.json`); no `localStorage`.
 
@@ -36,14 +37,15 @@ another machine. The two are separate and have their own checks and releases.
 - **Plugin:** bare `X.Y.Z` tags (for example `0.1.1`), equal to `plugin/manifest.json`'s version. The release has
   only `main.js`, `manifest.json` and `styles.css`, with GitHub build provenance attestations
   (`gh attestation verify main.js --repo brokspace/brok-obsidian`). It is published (not a draft) and never marked
-  "latest". Releasing is automatic: bump with `npm version <x.y.z>` in `plugin/`; when the bump reaches main,
+  "latest". Releasing is automatic: bump with `npm version <x.y.z>` at the repository root; when the bump reaches main,
   `plugin-tag.yml` creates the tag (or does nothing if it exists) and runs `plugin-release.yml`. To redo a release by
   hand: `gh workflow run plugin-release.yml -f tag=X.Y.Z`.
 - **Shard:** `v*` tags (for example `v0.2.0`), with the binaries for 5 platforms and `.sha256` files. The Hub and
   brok-shard-check pin attestations to `release.yml@refs/tags/v<version>`, and the installers use
   `releases/latest`, so shard releases keep the `v` prefix and are marked "latest".
-- **Reproducible build:** `npm ci && npm run build` at the repository root builds `main.js` (also copied to
-  `plugin/main.js`), the same file the plugin release ships.
+- **Reproducible build:** `npm ci && npm run build` at the repository root builds `main.js`, the same file the plugin
+  release ships. The root `package.json` and `package-lock.json` are the plugin's own (sources in `plugin/`), so no
+  nested install or lifecycle script is needed, and the build uses only node (no shell commands).
 
 ## The brok-obsidian shard
 

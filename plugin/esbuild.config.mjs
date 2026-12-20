@@ -1,9 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import esbuild from 'esbuild';
+
+// Paths are relative to this file, so the build is the same from any folder.
+// The bundle is written to the repository root, where the release takes it.
+const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 const production = process.argv[2] === 'production';
 
 const context = await esbuild.context({
-  entryPoints: ['src/main.ts'],
+  entryPoints: [here('src/main.ts')],
   bundle: true,
   // Node built-ins (`node:child_process`, `node:path`...) stay external on this platform.
   platform: 'node',
@@ -14,7 +19,7 @@ const context = await esbuild.context({
   sourcemap: production ? false : 'inline',
   minify: false,
   treeShaking: true,
-  outfile: 'main.js',
+  outfile: here('../main.js'),
 });
 
 if (production) {
