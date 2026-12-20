@@ -1,0 +1,37 @@
+# Untrusted analysis: runs on pull requests, including from forks. It has no secrets, a read-only token, never uses
+# pull_request_target and signs nothing. It tells reviewers what the checker found; it certifies nothing.
+name: Shard check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shard-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Static checks only (no adapters): CI already builds and tests the Rust code.
+      - uses: brokspace/brok-shard-check@bd8575d325e5fdf9860e1925580bd99219a73318 # v0.2.0
+        id: check
+        with:
+          path: .
+          profile: public-registry
+          adapters: none
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: shard-check
+          path: shard-check-output
+          retention-days: 14
