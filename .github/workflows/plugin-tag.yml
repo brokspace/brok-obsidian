@@ -1,0 +1,64 @@
+name: Plugin tag
+
+# When a plugin version bump reaches main (the root manifest.json version has no
+# bare `X.Y.Z` tag yet), tag that commit and release it through
+# plugin-release.yml. Idempotent: an existing tag means nothing to do. The tag is
+# created with GITHUB_TOKEN, which triggers no workflow, so the release job is
+# called directly instead of waiting for a tag push event.
+
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      created: ${{ steps.tag.outputs.created }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate manifest.json, versions.json and package.json
+        run: |
+          node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./plugin/package.json');if(!/^\d+\.\d+\.\d+$/.test(m.version)||v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+      - name: Create the tag if it does not exist
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./manifest.json').version")"
+          echo "tag=$version" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" >/dev/null 2>&1; then
+            echo "Tag $version already exists; nothing to do."
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$version" -f "sha=$GITHUB_SHA" >/dev/null
+          echo "Created tag $version at $GITHUB_SHA."
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    if: needs.tag.outputs.created == 'true'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/plugin-release.yml
+    with:
+      tag: ${{ needs.tag.outputs.tag }}
