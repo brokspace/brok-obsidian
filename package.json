@@ -1,0 +1,11 @@
+{
+  "name": "brokspace-obsidian",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Builds the Brokspace Obsidian plugin in plugin/; `npm ci && npm run build` reproduces the released main.js",
+  "license": "MIT",
+  "scripts": {
+    "build": "npm ci --prefix plugin && npm run build --prefix plugin && node -e \"require('node:fs').copyFileSync('plugin/main.js','main.js')\"",
+    "test": "npm test --prefix plugin"
+  }
+}
