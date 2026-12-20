@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Shard 0.1.1
 
-- Shard release `v0.1.1`, the first with GitHub build provenance attestations for every binary (`release.yml@refs/tags/v0.1.1`). No code changes since 0.1.0.
+- Shard release `v0.1.1`, the first with GitHub build provenance attestations for every binary (`release.yml@refs/tags/v0.1.1`). No code changes since 0.1.0. `release.yml` now attests each binary (it did not before).
 
 ### Changed
 
