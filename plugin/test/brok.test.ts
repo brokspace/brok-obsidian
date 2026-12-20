@@ -109,8 +109,9 @@ describe('search', () => {
 
   it('puts what brok said in a failure, cleaned', async () => {
     const bell = String.fromCharCode(7);
-    const error = await search(failing({ code: 2 }, `error:${bell} no workspace\nhere`), settings, '/w', 'query', new AbortController().signal).catch((e) => e);
-    expect(error.detail).toBe('error:\ufffd no workspace here');
+    const error = await search(failing({ code: 2 }, `error:${bell} no workspace\nhere`), settings, '/w', 'query', new AbortController().signal).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(BrokError);
+    expect((error as BrokError).detail).toBe('error:\ufffd no workspace here');
   });
 
   it('is aborted, not failed, when the signal fires', async () => {

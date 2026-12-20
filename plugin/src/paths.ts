@@ -17,7 +17,7 @@ export function placeOf(
   vaultBase: string,
   platform: NodeJS.Platform = process.platform,
 ): Place {
-  const api: PathApi = platform === 'win32' ? (nodePath.win32 as PathApi) : nodePath.posix;
+  const api: PathApi = platform === 'win32' ? nodePath.win32 : nodePath.posix;
   const absolute = api.isAbsolute(hitPath) ? api.normalize(hitPath) : api.resolve(workspace, hitPath);
   const fold = (value: string) => (platform === 'win32' || platform === 'darwin' ? value.toLowerCase() : value);
   const base = api.resolve(vaultBase);

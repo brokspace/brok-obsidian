@@ -84,13 +84,13 @@ describe('SearchModal', () => {
   it('opens a note of the vault at the line of the result', async () => {
     const openNote = vi.fn(async () => true);
     const modal = new SearchModal({} as never, async () => [], opener({ openNote }));
-    await modal.onChooseSuggestion(hit(nodePath.join(VAULT, 'Notes', 'a.md'), 7));
+    await modal.choose(hit(nodePath.join(VAULT, 'Notes', 'a.md'), 7));
     expect(openNote).toHaveBeenCalledWith('Notes/a.md', 7);
   });
 
   it('says so when the note is gone from the vault', async () => {
     const modal = new SearchModal({} as never, async () => [], opener({ openNote: async () => false }));
-    await modal.onChooseSuggestion(hit(nodePath.join(VAULT, 'Notes', 'a.md')));
+    await modal.choose(hit(nodePath.join(VAULT, 'Notes', 'a.md')));
     expect(notices).toHaveLength(1);
   });
 
@@ -103,7 +103,7 @@ describe('SearchModal', () => {
     const openNote = vi.fn(async () => true);
     const modal = new SearchModal({} as never, async () => [], opener({ openNote }));
     const outside = nodePath.resolve('/home/me/code/src/main.rs');
-    await modal.onChooseSuggestion(hit(outside));
+    await modal.choose(hit(outside));
     expect(openNote).not.toHaveBeenCalled();
     expect(copied).toEqual([outside]);
   });
