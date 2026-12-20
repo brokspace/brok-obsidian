@@ -64,6 +64,9 @@ jobs:
         run: npm run build
       - name: Test
         run: npm test
+      - name: Lint (Obsidian review rules)
+        if: runner.os == 'Linux'
+        run: npm run lint
       - name: The bundle needs no network or dynamic code
         if: runner.os == 'Linux'
         run: |
