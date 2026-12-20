@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/brokspace/brok-sdk/main/shard.schema.json",
   "name": "brok-obsidian",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Mirrors a remote Obsidian vault (Local REST API plugin) into a local, read-only copy",
   "purpose": "Network access to reach the Obsidian Local REST API on the other machine; OBSIDIAN_API_KEY to authenticate to it; writing its own data folder to keep the local read-only copy of the vault.",
   "authors": [
