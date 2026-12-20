@@ -35,7 +35,10 @@ another machine. The two are separate and have their own checks and releases.
 
 - **Plugin:** bare `X.Y.Z` tags (for example `0.1.1`), equal to `plugin/manifest.json`'s version. The release has
   only `main.js`, `manifest.json` and `styles.css`, with GitHub build provenance attestations
-  (`gh attestation verify main.js --repo brokspace/brok-obsidian`). It is never marked "latest".
+  (`gh attestation verify main.js --repo brokspace/brok-obsidian`). It is published (not a draft) and never marked
+  "latest". Releasing is automatic: bump with `npm version <x.y.z>` in `plugin/`; when the bump reaches main,
+  `plugin-tag.yml` creates the tag (or does nothing if it exists) and runs `plugin-release.yml`. To redo a release by
+  hand: `gh workflow run plugin-release.yml -f tag=X.Y.Z`.
 - **Shard:** `v*` tags (for example `v0.2.0`), with the binaries for 5 platforms and `.sha256` files. The Hub and
   brok-shard-check pin attestations to `release.yml@refs/tags/v<version>`, and the installers use
   `releases/latest`, so shard releases keep the `v` prefix and are marked "latest".

@@ -7,10 +7,27 @@ name: Plugin release
 #
 # The plugin release is never marked "latest": the shard installers download
 # from `releases/latest/download/...`, which must stay a shard release.
+#
+# Usually nobody pushes the tag: plugin-tag.yml creates it when a version bump
+# reaches main and calls this workflow (a tag pushed with GITHUB_TOKEN would not
+# trigger it). A hand-pushed tag or `gh workflow run plugin-release.yml -f tag=X.Y.Z`
+# also works; an existing release is updated in place, never duplicated.
 
 on:
   push:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
+  workflow_call:
+    inputs:
+      tag:
+        description: Bare X.Y.Z tag to release
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Bare X.Y.Z tag to release (must already exist)
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -23,9 +40,12 @@ jobs:
       contents: write
       id-token: write
       attestations: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -38,10 +58,9 @@ jobs:
       - name: Test
         run: npm test
       - name: The tag matches the plugin version
-        env:
-          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
+          [[ "$TAG" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not a bare X.Y.Z tag"; exit 1; }
           version="$(node -p "require('./plugin/manifest.json').version")"
           [ "$TAG" = "$version" ] || { echo "::error::tag $TAG does not match plugin/manifest.json version $version"; exit 1; }
           node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./plugin/package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
@@ -56,9 +75,21 @@ jobs:
             dist/main.js
             dist/manifest.json
             dist/styles.css
+      # Published (never a draft: Obsidian reads published releases only) and never
+      # "latest". Re-running on an existing release replaces the three files and
+      # removes any other asset.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css
-          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --latest=false --verify-tag
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/main.js dist/manifest.json dist/styles.css --repo "$GITHUB_REPOSITORY" --clobber
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' |
+              grep -vxE 'main\.js|manifest\.json|styles\.css' |
+              while read -r extra; do gh release delete-asset "$TAG" "$extra" --repo "$GITHUB_REPOSITORY" --yes; done
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+          else
+            gh release create "$TAG" dist/main.js dist/manifest.json dist/styles.css \
+              --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --latest=false --verify-tag
+          fi
