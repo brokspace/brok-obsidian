@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Plugin 0.1.1
+
+Fixes from the Obsidian community store review.
+
+- Releases: the plugin and the shard no longer share a release. Plugin releases use bare `X.Y.Z` tags and a new `plugin-release.yml` workflow that attaches only `main.js`, `manifest.json` and `styles.css`, with GitHub build provenance attestations, and never marks the release "latest". Shard releases keep `v*` tags and `release.yml` (the Hub and brok-shard-check pin attestations to it), with the binaries and `.sha256` files only. `community-plugins.json` is no longer attached.
+- A root `package.json`: `npm ci && npm run build` at the root reproduces the released `main.js`; the plugin release builds with exactly that.
+- The language comes from Obsidian's `getLanguage()` instead of `localStorage`; `minAppVersion` is now 1.8.7 (in both `manifest.json` and `versions.json`).
+- Settings search: the settings tab implements `getSettingDefinitions()` (Obsidian 1.13+), and keeps `display()` for older versions.
+- The control-character check for settings uses a character-code loop instead of a control-character regex; same behaviour.
+- README: the title is the manifest name, "Brokspace", with a "Disclosures" section (runs the local `brok` with `execFile` and no shell, what it reads, no network, write-only clipboard on a user action, desktop only) and how releases are tagged. The shard docs follow under "The brok-obsidian shard".
+
 ### Fixed
 
 - Obsidian plugin, community store guidelines ([brokspace/brok#105](https://github.com/brokspace/brok/issues/105)): the command is now "Search" (Obsidian shows it as "Brokspace: Search"; a command name must not repeat the plugin name), and the settings tab no longer starts with a heading named after the plugin. `manifest.json` and `versions.json` are also kept at the repository root, where the community store reads them; `npm version` updates both copies and CI fails when they differ. The release workflow also runs on a tag without `v` (`0.1.0`), the form the store downloads from.

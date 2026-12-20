@@ -1,0 +1,64 @@
+name: Plugin release
+
+# The Obsidian plugin (`plugin/`). Push a bare `X.Y.Z` tag equal to
+# plugin/manifest.json's version (the community store needs that form); the
+# release gets exactly main.js, manifest.json and styles.css, each with a GitHub
+# build provenance attestation. Shard releases use `v*` tags (release.yml).
+#
+# The plugin release is never marked "latest": the shard installers download
+# from `releases/latest/download/...`, which must stay a shard release.
+
+on:
+  push:
+    tags: ["[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugin/package-lock.json
+      # The same commands a reviewer runs to reproduce main.js.
+      - name: Build (root `npm ci && npm run build`)
+        run: npm ci && npm run build
+      - name: Test
+        run: npm test
+      - name: The tag matches the plugin version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./plugin/manifest.json').version")"
+          [ "$TAG" = "$version" ] || { echo "::error::tag $TAG does not match plugin/manifest.json version $version"; exit 1; }
+          node -e "const m=require('./plugin/manifest.json'),v=require('./plugin/versions.json'),p=require('./plugin/package.json');if(v[m.version]!==m.minAppVersion||p.version!==m.version||JSON.stringify(require('./manifest.json'))!==JSON.stringify(m)||JSON.stringify(require('./versions.json'))!==JSON.stringify(v)){console.error('manifest.json, versions.json and package.json disagree');process.exit(1)}"
+          cmp main.js plugin/main.js
+      - name: Collect the release files
+        run: |
+          mkdir dist
+          cp main.js plugin/manifest.json plugin/styles.css dist/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/main.js
+            dist/manifest.json
+            dist/styles.css
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" dist/main.js dist/manifest.json dist/styles.css
+          --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes --latest=false --verify-tag

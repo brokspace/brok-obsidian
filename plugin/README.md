@@ -4,8 +4,8 @@ Search your code, decisions and notes with [Brokspace](https://github.com/broksp
 Obsidian vault. The plugin runs `brok search --json` on **this computer** and shows the results; choosing a
 result that is a note of the vault opens it.
 
-> **Not released yet, and not in the community plugin store.** Build it from source (below) or wait for a
-> release (which BRAT can install). It lives in the folder `plugin/` of the [brok-obsidian](https://github.com/brokspace/brok-obsidian)
+> Released on bare `X.Y.Z` tags of this repository and submitted to the community plugin store. See the
+> [Disclosures](../README.md#disclosures) for what it runs and reads. It lives in the folder `plugin/` of the [brok-obsidian](https://github.com/brokspace/brok-obsidian)
 > repository, which is otherwise a [shard](../README.md) that mirrors a remote vault.
 
 Desktop only (`isDesktopOnly: true`): it starts a program, which mobile Obsidian cannot do.
@@ -36,10 +36,10 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/pl
 ### With BRAT
 
 [BRAT](https://github.com/TfTHacker/obsidian42-brat) installs a plugin from the assets of a GitHub release
-(`manifest.json`, `main.js`, `styles.css`), so it does not mind that the plugin lives in `plugin/`. Each release of
-this repository carries those three files (built by `.github/workflows/release.yml`; the tag must equal the
-version in `manifest.json`). In BRAT choose **Add a beta plugin for testing** and enter `brokspace/brok-obsidian`.
-There is no release yet, so this works from the first one. A repository only for the plugin is proposed in
+(`manifest.json`, `main.js`, `styles.css`), so it does not mind that the plugin lives in `plugin/`. Plugin releases (bare
+`X.Y.Z` tags, built by `.github/workflows/plugin-release.yml`) carry only those three files; shard releases use `v*`
+tags and do not. In BRAT choose **Add a beta plugin for testing**, enter `brokspace/brok-obsidian` and pick a plugin
+version (for example `0.1.1`) rather than "latest", since the newest release may be a shard release. A repository only for the plugin is proposed in
 [#25](https://github.com/brokspace/brok-obsidian/issues/25).
 
 ## Use it

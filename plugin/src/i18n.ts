@@ -1,5 +1,5 @@
-// Small message catalog: English and Brazilian Portuguese. Obsidian stores the
-// language the user chose in localStorage (`getLanguage()` exists from 1.8.0).
+// Small message catalog: English and Brazilian Portuguese. The language comes
+// from Obsidian's `getLanguage()` (1.8.7 and newer, the plugin's minAppVersion).
 
 const en = {
   'command.search': 'Search',
@@ -21,6 +21,7 @@ const en = {
   'error.noVault': 'This vault is not on a local folder, so Brokspace cannot open results here.',
   'settings.privacy':
     'Searches run the brok program on this computer. The plugin makes no network request and sends nothing anywhere else.',
+  'settings.privacy.name': 'Privacy',
   'settings.brokPath.name': 'brok program',
   'settings.brokPath.desc':
     'The command name ("brok") or the full path of the executable. Use the full path if Obsidian does not find brok.',
@@ -67,6 +68,7 @@ const ptBR: Record<MessageKey, string> = {
   'error.noVault': 'Este cofre não está em uma pasta local, então o Brokspace não consegue abrir resultados aqui.',
   'settings.privacy':
     'As buscas executam o programa brok neste computador. O plugin não faz nenhuma requisição de rede e não envia nada para outro lugar.',
+  'settings.privacy.name': 'Privacidade',
   'settings.brokPath.name': 'Programa brok',
   'settings.brokPath.desc':
     'O nome do comando ("brok") ou o caminho completo do executável. Use o caminho completo se o Obsidian não encontrar o brok.',
