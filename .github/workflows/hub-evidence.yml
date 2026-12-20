@@ -1,0 +1,28 @@
+name: Hub evidence
+
+# Records the checker's result for a version on the Shard Hub ("Hub Policy Passed"). Run it on the release tag, after
+# the version is published on the Hub:
+#   gh workflow run hub-evidence.yml -R brokspace/brok-obsidian --ref v<version> -f version=<version>
+# The Hub accepts the result because of who sends it (the trusted checker workflow of brok-shard-check, identified by
+# GitHub OIDC, in this repository, at the version's commit), and verifies the release's attestations itself.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The published version, for example 0.1.2
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  evidence:
+    permissions:
+      contents: read
+      id-token: write
+    uses: brokspace/brok-shard-check/.github/workflows/hub-evidence.yml@bd8575d325e5fdf9860e1925580bd99219a73318 # v0.2.0
+    with:
+      namespace: brokspace
+      name: brok-obsidian
+      version: ${{ inputs.version }}
