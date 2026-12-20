@@ -1,5 +1,5 @@
 /target
 
-# The plugin bundle built by `npm run build` at the root (a copy of plugin/main.js).
+# The plugin bundle built by `npm run build` at the root from the sources in plugin/.
 /main.js
 /node_modules/

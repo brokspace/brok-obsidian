@@ -9,7 +9,6 @@ import {
   MAX_QUERY,
   parseHits,
   probe,
-  resolveProgram,
   search,
   searchArguments,
   systemEnvironment,
@@ -25,8 +24,6 @@ function fakeEnv(execFile: ExecFile, extra: Partial<Environment> = {}): Environm
     env: { PATH: '/usr/bin' },
     platform: 'linux',
     home: '/home/me',
-    isDirectory: () => true,
-    isFile: () => false,
     ...extra,
   };
 }
@@ -90,11 +87,11 @@ describe('search', () => {
     ]);
   });
 
-  it('says when the workspace folder is missing, without running brok', async () => {
-    let ran = false;
-    const env = fakeEnv(() => { ran = true; }, { isDirectory: () => false });
+  it('says when brok reports the workspace folder is missing', async () => {
+    const env = fakeEnv((_f, _a, _o, cb) =>
+      cb(Object.assign(new Error('exit 1'), { code: 1 }), '', 'error: /nope: No such file or directory (os error 2)'));
     await expect(search(env, settings, '/nope', 'query', new AbortController().signal)).rejects.toMatchObject({ failure: 'workspace' });
-    expect(ran).toBe(false);
+    await expect(probe(env, settings, '/nope', new AbortController().signal)).rejects.toMatchObject({ failure: 'workspace' });
   });
 
   const failing = (error: object, stderr = ''): Environment =>
@@ -138,19 +135,14 @@ describe('probe', () => {
   });
 });
 
-describe('resolveProgram', () => {
-  const win = (files: string[], pathValue: string): Environment =>
-    fakeEnv(() => {}, { platform: 'win32', env: { Path: pathValue }, isFile: (p) => files.includes(p) });
-
-  it('looks a bare name up on PATH on Windows, never in the current folder', () => {
-    const env = win(['C:\\Tools\\brok.exe'], '.;relative;C:\\Missing;"C:\\Tools"');
-    expect(resolveProgram('brok', env)).toBe('C:\\Tools\\brok.exe');
-  });
-
-  it('leaves the name alone when PATH has nothing, and paths and other systems alone', () => {
-    expect(resolveProgram('brok', win([], 'C:\\Tools'))).toBe('brok');
-    expect(resolveProgram('C:\\x\\brok.exe', win([], ''))).toBe('C:\\x\\brok.exe');
-    expect(resolveProgram('brok', fakeEnv(() => {}))).toBe('brok');
+describe('program lookup', () => {
+  it('starts the configured name as is, on every system, and leaves PATH lookup to the system', async () => {
+    for (const platform of ['win32', 'linux'] as const) {
+      let file = '';
+      const env = fakeEnv((f, _a, _o, cb) => { file = f; cb(null, '{"hits":[]}', ''); }, { platform });
+      await search(env, { ...settings, brokPath: 'brok' }, '/w', 'query', new AbortController().signal);
+      expect(file).toBe('brok');
+    }
   });
 });
 

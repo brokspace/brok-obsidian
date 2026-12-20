@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Plugin 0.1.2
+
+Fixes from the Obsidian automated plugin review.
+
+- Build verification: the repository root is now the plugin's package. Its `package.json` and `package-lock.json` hold the build dependencies (esbuild, TypeScript, obsidian, tslib, vitest), and `npm ci && npm run build` at the root builds `main.js` directly from `plugin/esbuild.config.mjs`, with no nested `npm ci --prefix plugin`, no lifecycle script and no shell commands. `plugin/package.json` and `plugin/package-lock.json` are gone; `npm version` now runs at the root. CI and the release workflow build from the root.
+- No `fs`: the plugin no longer checks that the workspace folder exists (brok's own error is reported as a missing workspace) and no longer looks `brok.exe` up on PATH on Windows (the system lookup is used, and a missing program is reported from `execFile`'s `ENOENT`).
+- README disclosures: the `child_process.execFile` use (no shell) is described as the plugin's purpose, and the clipboard use names `navigator.clipboard.writeText`.
+
 ### Shard 0.1.1
 
 - Shard release `v0.1.1`, the first with GitHub build provenance attestations for every binary (`release.yml@refs/tags/v0.1.1`). No code changes since 0.1.0.
