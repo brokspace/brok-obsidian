@@ -23,8 +23,8 @@ development).
 
 ## Before you start: install brok
 
-Every way of using this repository needs [brok](https://github.com/brokspace/brok) 0.20 or newer and a
-workspace (a folder where you ran `brok init`).
+Every way of using this repository needs [brok](https://github.com/brokspace/brok) 0.20 or newer (0.38.0 or newer for the Obsidian
+plugin 0.2.0) and a workspace (a folder where you ran `brok init`).
 
 ```sh
 # macOS / Linux (Windows: see the brok README for the PowerShell installer)
@@ -53,8 +53,8 @@ brok search "a word from one of your notes" # a note of your vault should appear
    `manifest.json` and `styles.css` from a [plugin release](https://github.com/brokspace/brok-obsidian/releases)
    into `<your vault>/.obsidian/plugins/brokspace/`.
 2. **Enable it.** Settings > Community plugins: turn off Restricted mode if needed, then turn on **Brokspace**.
-3. **Turn on brok's HTTP endpoint** (plugin 0.2.0 and newer need **brok 0.38.0 or newer**, the next brok
-   release). In your workspace:
+3. **Turn on brok's HTTP endpoint** (plugin 0.2.0 and newer need **brok 0.38.0 or newer**,
+   [released](https://github.com/brokspace/brok/releases/tag/v0.38.0) on 2026-12-21). In your workspace:
 
    ```sh
    brok config set runtime.http.enabled true   # 127.0.0.1:7710; runtime.http.port changes the port
