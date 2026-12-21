@@ -49,7 +49,7 @@ version (for example `0.1.1`) rather than "latest", since the newest release may
 2. Run the command **Brokspace: Search** from the command palette. It has no default hotkey; bind one under Settings > Hotkeys if you like.
 3. Type at least two characters and wait a moment: results appear as brok answers. Enter opens a note of the
    vault. Any other result (code in the workspace, a memory kept outside the vault) is listed with its path, and
-   Enter copies the path.
+   Enter shows that path, selected, so you can copy it.
 
 A note found in the vault opens at the top: brok finds a note as a whole, with its front matter removed, so
 there is no line to jump to inside it. Other chunks keep their `path:line` in the list.

@@ -16,3 +16,31 @@ export class SuggestModal<T> {
   onClose(): void {}
   protected readonly _t?: T;
 }
+
+export const opened: Modal[] = [];
+
+class Element {
+  value = '';
+  text = '';
+  setText(text: string): void {
+    this.text = text;
+  }
+  createEl(_tag: string, options: { text?: string } = {}): Element {
+    const child = new Element();
+    child.text = options.text ?? '';
+    return child;
+  }
+  select(): void {}
+  empty(): void {}
+}
+
+export class Modal {
+  titleEl = new Element();
+  contentEl = new Element();
+  constructor(readonly app: unknown) {}
+  open(): void {
+    opened.push(this);
+    this.onOpen();
+  }
+  onOpen(): void {}
+}
