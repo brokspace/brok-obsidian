@@ -8,7 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Plugin 0.2.0
 
-Removes the "Shell Execution" behavior alert of the Obsidian plugin store ([#64](https://github.com/brokspace/brok-obsidian/issues/64)). **Needs brok 0.38.0 or newer** (the next brok release, with brokspace/brok#728).
+Removes the "Shell Execution" behavior alert of the Obsidian plugin store ([#64](https://github.com/brokspace/brok-obsidian/issues/64)). **Needs brok 0.38.0 or newer** (released 2026-12-21, with brokspace/brok#728).
 
 - The plugin no longer starts `brok`: it sends `GET /v1/status` and `POST /v1/search` to brok's opt-in, read-only HTTP endpoint on `127.0.0.1` with Obsidian's `requestUrl` and the workspace's bearer token. The built `main.js` has no `child_process`, `node:os` or `node:path`.
 - Settings: **Port** (default 7710, brok's `runtime.http.port`) and **Token** (from `brok daemon token`) replace **brok program** and **Brokspace workspace**; the workspace is the one the running brok serves, which **Check** names. The old settings are dropped from `data.json`.
@@ -17,6 +17,7 @@ Removes the "Shell Execution" behavior alert of the Obsidian plugin store ([#64]
 
 ### Docs
 
+- README and CHANGELOG: brok 0.38.0 is released; the README's minimum brok names 0.38.0 for the plugin ([#73](https://github.com/brokspace/brok-obsidian/issues/73)).
 - README: step-by-step usage for the plugin in Obsidian, with the Brokspace VS Code extension, and with the brok CLI (`brok shard install brokspace/brok-obsidian`). The logo uses absolute URLs, so it also shows outside GitHub. Stale "not released yet" notes, the old `cd plugin && npm ci` build and the `v<x.y.z>` plugin tag are corrected in the plugin README and the Obsidian guide ([#63](https://github.com/brokspace/brok-obsidian/issues/63)).
 
 ### Plugin 0.1.4
