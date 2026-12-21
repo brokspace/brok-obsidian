@@ -60,11 +60,11 @@ describe('SearchModal', () => {
 
   it('shows what went wrong instead of throwing', async () => {
     const searcher = async () => {
-      throw new BrokError('not-found', 'brok');
+      throw new BrokError('down', 'brok');
     };
     const modal = new SearchModal({} as never, searcher, opener());
     expect(await modal.getSuggestions('order')).toEqual([]);
-    expect(modal.emptyStateText).toBe('described not-found');
+    expect(modal.emptyStateText).toBe('described down');
   });
 
   it('cancels the search in flight when the window closes', async () => {

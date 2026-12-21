@@ -61,10 +61,20 @@ Settings > Brokspace:
 
 | Setting | What to enter |
 |---|---|
-| brok program | `brok`. If Obsidian cannot find it (common on macOS), the full path: `which brok` shows it. |
-| Brokspace workspace | The absolute folder where you ran `brok init`. Leave empty if the vault itself is the workspace. |
+First, in your workspace (brok 0.38.0 or newer):
 
-Press **Check**. It should say "brok ... is ready in ...". If it says the folder is not a workspace, run `brok init` there.
+```sh
+brok config set runtime.http.enabled true
+brok start            # or `brok restart`
+brok daemon token     # copy what it prints
+```
+
+| Setting | What to enter |
+|---|---|
+| Token | What `brok daemon token` printed. |
+| Port | `7710`, unless you set `runtime.http.port`. |
+
+Press **Check**. It should say "brok ... is ready in ..." with your workspace folder.
 
 ## 5. First search
 
@@ -88,14 +98,14 @@ Only if the vault is not synced to this computer (Obsidian Sync, Syncthing, git 
 
 | You see | Do this |
 |---|---|
-| `Cannot run brok` | Put the full path of brok in the plugin settings. |
-| `The Brokspace workspace folder does not exist` | Fix the absolute path in the settings. |
-| Check says it is not a workspace | Run `brok init` in that folder. |
-| `brok did not answer with the expected JSON` | Update brok to 0.20 or newer. |
+| `brok does not answer on 127.0.0.1:7710` | `brok config set runtime.http.enabled true`, then `brok start` (or `brok restart`) in your workspace. Check the port. |
+| `brok refused the token` | Paste `brok daemon token` again (it changes with `--rotate`). |
+| `This brok has no HTTP endpoint` | Update brok to 0.38.0 or newer. |
+| `brok did not answer with the expected JSON` | Update brok to 0.38.0 or newer. |
 | `brok did not answer within N seconds` | Raise the time limit in the settings, or run `brok index` once. |
 | Search finds code but no notes | Redo section 2 (`memory.obsidian.search vault`, then `brok trust`). |
 | The command is missing | The plugin is off, or the three files are not directly in `.obsidian/plugins/brokspace/`. |
 | Notes from the remote vault never appear | `brok bus tail 'obsidian:*'` shows why. Usual causes: a wrong `ca_file` or API key, or the REST plugin is not running. |
-| "No results" | `brok search "<same words>"` in a terminal inside the workspace. Same answer: brok has nothing. Different: the plugin settings point to another workspace. |
+| "No results" | `brok search "<same words>"` in a terminal inside the workspace. Same answer: brok has nothing. Different: the running brok serves another workspace (**Check** names it). |
 
 Still stuck? `brok doctor` prints where brok keeps its state; open an issue with its output and the text of the message.
