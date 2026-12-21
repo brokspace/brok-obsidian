@@ -1,29 +1,127 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brokspace-on-dark.svg">
-    <img src=".github/assets/brokspace.svg" alt="Brokspace" height="44">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/brokspace/brok-obsidian/main/.github/assets/brokspace-on-dark.svg">
+    <img src="https://raw.githubusercontent.com/brokspace/brok-obsidian/main/.github/assets/brokspace.svg" alt="Brokspace" height="44">
   </picture>
 </p>
 
 # Brokspace
 
-The Brokspace plugin for [Obsidian](https://obsidian.md): search your code, decisions and notes with
-[Brokspace](https://github.com/brokspace/brok) from inside a vault, through the `brok` installed on this computer.
-Install, settings and build: [plugin/README.md](plugin/README.md). New to Obsidian with Brokspace? Start with the
-[Obsidian guide](docs/obsidian-guide.md).
+Search your code, decisions and notes with [Brokspace](https://github.com/brokspace/brok) from inside an
+[Obsidian](https://obsidian.md) vault. The plugin runs the `brok` installed on this computer; nothing is sent
+anywhere else.
 
-This repository also holds the [brok-obsidian shard](#the-brok-obsidian-shard) (Rust), which mirrors a vault on
-another machine. The two are separate and have their own checks and releases.
+This repository holds two separate pieces, with their own checks and releases:
+
+| Piece | What it does | You need it when |
+|---|---|---|
+| **Brokspace plugin** (`plugin/`) | Adds the command **Brokspace: Search** to Obsidian. It runs `brok search` on this computer and opens the notes it finds. | You want to search from inside Obsidian. |
+| **brok-obsidian shard** (Rust, on the [Shard Hub](https://hub.brokspace.org) as `brokspace/brok-obsidian`) | Mirrors a vault that lives on **another machine** into a read-only folder here, so `brok search`, `brok ask` and your coding agents can use it. | The vault is not synced to this computer. |
+
+More detail: [Obsidian guide](docs/obsidian-guide.md) and [plugin/README.md](plugin/README.md) (settings and
+development).
+
+## Before you start: install brok
+
+Every way of using this repository needs [brok](https://github.com/brokspace/brok) 0.20 or newer and a
+workspace (a folder where you ran `brok init`).
+
+```sh
+# macOS / Linux (Windows: see the brok README for the PowerShell installer)
+curl -fsSL https://raw.githubusercontent.com/brokspace/brok/main/scripts/install.sh | sh
+# or: brew install brokspace/brok/brok
+
+cd ~/my-workspace
+brok init
+```
+
+To find your **vault notes** as well as your code, let brok read the vault (skip this to search code only):
+
+```sh
+brok config set memory.obsidian.vault ~/Documents/Obsidian/Main
+brok config set memory.obsidian.search vault
+brok trust                                  # approve the vault once; brok asks for it
+brok search "a word from one of your notes" # a note of your vault should appear
+```
+
+## 1. Use the plugin inside Obsidian
+
+1. **Install it.** Until the plugin is listed in Obsidian's community store, install it with
+   [BRAT](https://github.com/TfTHacker/obsidian42-brat): install and enable **Obsidian42 - BRAT**, run
+   **BRAT: Add a beta plugin for testing**, enter `brokspace/brok-obsidian` and pick the newest plugin version
+   (a bare `X.Y.Z` such as `0.1.4`, not "latest", which is a shard release). Or download `main.js`,
+   `manifest.json` and `styles.css` from a [plugin release](https://github.com/brokspace/brok-obsidian/releases)
+   into `<your vault>/.obsidian/plugins/brokspace/`.
+2. **Enable it.** Settings > Community plugins: turn off Restricted mode if needed, then turn on **Brokspace**.
+3. **Configure it.** Settings > Brokspace:
+   - **brok program**: `brok`, or the full path if Obsidian cannot find it (common on macOS: `which brok`
+     shows it, for example `/opt/homebrew/bin/brok`).
+   - **Brokspace workspace**: the absolute folder where you ran `brok init`. Leave it empty when the vault
+     itself is the workspace.
+   - Press **Check**. It should say that brok is ready in that folder.
+4. **Search.** Open the command palette and run **Brokspace: Search** (bind a hotkey under Settings > Hotkeys
+   if you like). Type at least two characters and wait a moment.
+5. **Open a result.** Enter on a note of the vault opens it. A result outside the vault (code in the workspace,
+   for example) shows its path, selected, so you can copy it and open it elsewhere.
+
+Obsidian desktop only (Windows, macOS, Linux): the plugin starts a program, which mobile Obsidian cannot do.
+
+## 2. Use it with the Brokspace VS Code extension
+
+The [Brokspace VS Code extension](https://github.com/brokspace/vscode) and the Obsidian plugin talk to the same
+brok and the same workspace, so what you find in one you find in the other.
+
+1. Install the extension (**Brokspace** in the VS Code Marketplace) and open your workspace folder in VS Code.
+2. Open the **Integrations** view (command **Brokspace: Show Integrations**):
+   - **Obsidian vault** connects a vault on this machine. It writes `memory.obsidian.*` to `brok.yml` for you
+     (the same settings as the commands above) and **Check the vault** tells you whether the folder is a vault.
+   - **Obsidian on another machine** configures the brok-obsidian shard (section 3) with a form: address,
+     certificate and exclusions. It tells you when the shard is not installed.
+3. In Obsidian, set **Brokspace workspace** to the same folder you opened in VS Code.
+
+Memories you or your coding agents save in VS Code with the `obsidian` scope are notes of your vault, so the
+plugin finds and opens them; code results show their path for you to open in VS Code.
+
+## 3. Use it with the brok CLI (the shard)
+
+Only if the vault lives on another machine. If it already syncs to this computer (Obsidian Sync, Syncthing, git,
+iCloud), skip the shard and point `memory.obsidian.vault` at that folder.
+
+1. On the machine with the vault, install the community
+   [Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin and copy its API key.
+2. Save its certificate authority, from `<url>/obsidian-local-rest-api.crt`, as `.brokspace/obsidian-ca.crt`
+   in your workspace.
+3. Put the key in the environment of brok, never in `brok.yml`: `export OBSIDIAN_API_KEY=...`
+4. Install the shard from the Shard Hub. brok shows the permissions it asks for (network, `OBSIDIAN_API_KEY`,
+   its own data folder) and asks you to approve them:
+
+   ```sh
+   brok shard install brokspace/brok-obsidian
+   ```
+
+5. Configure it as in [Set it up](#set-it-up) below, then `brok restart`.
+
+What it gives you:
+
+- A read-only copy of the remote vault in `.brokspace/shards-data/brok-obsidian/vault`, refreshed at start,
+  every 15 minutes, and on request with `brok bus emit obsidian:sync '{}'`.
+- Those notes in `brok search`, `brok ask`, your coding agents (`brok mcp`), the VS Code extension and the
+  Obsidian plugin.
+- Progress and errors with `brok bus tail 'obsidian:*'`.
+
+The shard adds no new brok commands; it works through brok's event bus.
 
 ## Disclosures
 
 - **Runs a local program (`child_process`).** This is the plugin's whole purpose: it is a front end for the local
   brok CLI. It starts the `brok` executable on this computer (the "brok program" setting: a command name looked up
   on PATH by the system, or an absolute path) with `child_process.execFile` only, never `exec` or `spawn` with a
-  shell, from the home folder (never the workspace), with a fixed argument list (`brok search --json ...`, and `brok status --json` for "Check brok"). The
-  search text is passed as one argument and is never interpreted by a shell.
+  shell, from the home folder (never the workspace), with a fixed argument list (`brok search --json ...`, and
+  `brok status --json` for **Check**). The search text is passed as one argument and is never interpreted by a
+  shell.
 - **What it reads.** brok's JSON output only. The plugin does not use `fs` or read files itself; a missing
-  workspace folder or brok program is reported from brok's error and `execFile`'s `ENOENT`. Notes are opened through Obsidian's vault API. brok itself
+  workspace folder or brok program is reported from brok's error and `execFile`'s `ENOENT`. Notes are opened
+  through Obsidian's vault API. brok itself
   reads the Brokspace workspace and, if you configured it, the vault.
 - **No network.** The plugin makes no network request and sends nothing anywhere. (brok is a separate program
   with its own settings.)
@@ -34,7 +132,7 @@ another machine. The two are separate and have their own checks and releases.
 
 ## Releases
 
-- **Plugin:** bare `X.Y.Z` tags (for example `0.1.1`), equal to `plugin/manifest.json`'s version. The release has
+- **Plugin:** bare `X.Y.Z` tags (for example `0.1.4`), equal to `plugin/manifest.json`'s version. The release has
   only `main.js`, `manifest.json` and `styles.css`, with GitHub build provenance attestations
   (`gh attestation verify main.js --repo brokspace/brok-obsidian`). It is published (not a draft) and never marked
   "latest". Releasing is automatic: bump with `npm version <x.y.z>` at the repository root; when the bump reaches main,
@@ -47,7 +145,7 @@ another machine. The two are separate and have their own checks and releases.
   release ships. The root `package.json` and `package-lock.json` are the plugin's own (sources in `plugin/`), so no
   nested install or lifecycle script is needed, and the build uses only node (no shell commands).
 
-## The brok-obsidian shard
+## The brok-obsidian shard (reference)
 
 A [Brokspace](https://github.com/brokspace/brok) shard that mirrors an
 [Obsidian](https://obsidian.md) vault on **another machine or device**, through the community
@@ -55,7 +153,6 @@ A [Brokspace](https://github.com/brokspace/brok) shard that mirrors an
 **read-only** copy that `brok search`, `brok ask` and your coding agents can use.
 
 
-> **Not released yet.** It is tested against a fake server and has not yet been run against the real plugin.
 > If your vault already syncs to this machine (Obsidian Sync, Syncthing, git, iCloud), you do not need it:
 > point `memory.obsidian.vault` at that folder.
 
@@ -71,7 +168,7 @@ You need brok 0.9 or newer (for `memory.obsidian.read_only`) and the plugin enab
 3. Install and configure:
 
    ```sh
-   brok shard install https://github.com/brokspace/brok-obsidian
+   brok shard install brokspace/brok-obsidian
    ```
 
    ```yaml

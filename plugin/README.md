@@ -5,8 +5,9 @@ Obsidian vault. The plugin runs `brok search --json` on **this computer** and sh
 result that is a note of the vault opens it.
 
 > Released on bare `X.Y.Z` tags of this repository and submitted to the community plugin store. See the
-> [Disclosures](../README.md#disclosures) for what it runs and reads. It lives in the folder `plugin/` of the [brok-obsidian](https://github.com/brokspace/brok-obsidian)
-> repository, which is otherwise a [shard](../README.md) that mirrors a remote vault.
+> [Disclosures](../README.md#disclosures) for what it runs and reads. It lives in the folder `plugin/` of the
+> [brok-obsidian](https://github.com/brokspace/brok-obsidian) repository, which also holds a
+> [shard](../README.md#the-brok-obsidian-shard-reference) that mirrors a remote vault.
 
 Desktop only (`isDesktopOnly: true`): it starts a program, which mobile Obsidian cannot do.
 
@@ -25,10 +26,12 @@ Desktop only (`isDesktopOnly: true`): it starts a program, which mobile Obsidian
 
 ```sh
 git clone https://github.com/brokspace/brok-obsidian
-cd brok-obsidian/plugin
+cd brok-obsidian
 npm ci
 npm run build
 ```
+
+The build runs at the repository root and writes `main.js` there; `manifest.json` and `styles.css` are in `plugin/`.
 
 Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/brokspace/`, then turn on
 **Brokspace** under Settings > Community plugins.
@@ -39,14 +42,15 @@ Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/pl
 (`manifest.json`, `main.js`, `styles.css`), so it does not mind that the plugin lives in `plugin/`. Plugin releases (bare
 `X.Y.Z` tags, built by `.github/workflows/plugin-release.yml`) carry only those three files; shard releases use `v*`
 tags and do not. In BRAT choose **Add a beta plugin for testing**, enter `brokspace/brok-obsidian` and pick a plugin
-version (for example `0.1.1`) rather than "latest", since the newest release may be a shard release. A repository only for the plugin is proposed in
-[#25](https://github.com/brokspace/brok-obsidian/issues/25).
+version (for example `0.1.4`) rather than "latest", since the newest release may be a shard release. A
+repository only for the plugin is proposed in [#25](https://github.com/brokspace/brok-obsidian/issues/25).
 
 ## Use it
 
 1. Open the settings of **Brokspace** and check them (below). **Check** runs brok in the workspace and tells you
    what it found.
-2. Run the command **Brokspace: Search** from the command palette. It has no default hotkey; bind one under Settings > Hotkeys if you like.
+2. Run the command **Brokspace: Search** from the command palette. It has no default hotkey; bind one under
+   Settings > Hotkeys if you like.
 3. Type at least two characters and wait a moment: results appear as brok answers. Enter opens a note of the
    vault. Any other result (code in the workspace, a memory kept outside the vault) is listed with its path, and
    Enter shows that path, selected, so you can copy it.
@@ -87,10 +91,13 @@ falls back to the defaults one value at a time.
 
 ## Development
 
+At the repository root:
+
 ```sh
 npm ci
 npm run dev        # rebuilds main.js on change
 npm run build      # types, then the production bundle
+npm run lint       # ESLint with eslint-plugin-obsidianmd, no warnings allowed
 npm test
 ```
 
@@ -98,9 +105,9 @@ npm test
 tests (`test/`), including one that starts a stand-in `brok` to check that a hostile query arrives as one
 argument. `src/main.ts`, `src/modal.ts` and `src/settings-tab.ts` hold the Obsidian glue.
 
-To publish the plugin: run `npm version <x.y.z>` here (it updates `manifest.json` and `versions.json`), commit, then
-the repository's tag `v<x.y.z>` makes the release workflow attach `main.js`, `manifest.json` and `styles.css`.
-Releases are the maintainers' decision.
+To publish the plugin: run `npm version <x.y.z>` at the repository root (it updates every `manifest.json` and
+`versions.json`) and merge. When the bump reaches main, a bare `X.Y.Z` tag is created and the release workflow
+attaches `main.js`, `manifest.json` and `styles.css`. Releases are the maintainers' decision.
 
 The messages are in English and Brazilian Portuguese (`src/i18n.ts`), chosen from Obsidian's language.
 
