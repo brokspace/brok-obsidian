@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Docs
+
+- README: step-by-step usage for the plugin in Obsidian, with the Brokspace VS Code extension, and with the brok CLI (`brok shard install brokspace/brok-obsidian`). The logo uses absolute URLs, so it also shows outside GitHub. Stale "not released yet" notes, the old `cd plugin && npm ci` build and the `v<x.y.z>` plugin tag are corrected in the plugin README and the Obsidian guide ([#63](https://github.com/brokspace/brok-obsidian/issues/63)).
+
 ### Plugin 0.1.4
 
 Removes the "Clipboard Access" behavior alert of the Obsidian plugin store ([#64](https://github.com/brokspace/brok-obsidian/issues/64)).
@@ -53,7 +57,7 @@ Fixes from the Obsidian community store review.
 - A root `package.json`: `npm ci && npm run build` at the root reproduces the released `main.js`; the plugin release builds with exactly that.
 - The language comes from Obsidian's `getLanguage()` instead of `localStorage`; `minAppVersion` is now 1.8.7 (in both `manifest.json` and `versions.json`).
 - Settings search: the settings tab implements `getSettingDefinitions()` (Obsidian 1.13+), and keeps `display()` for older versions.
-- The control-character check for settings uses a character-code loop instead of a control-character regex; same behaviour.
+- The control-character check for settings uses a character-code loop instead of a control-character regex; same behavior.
 - README: the title is the manifest name, "Brokspace", with a "Disclosures" section (runs the local `brok` with `execFile` and no shell, what it reads, no network, write-only clipboard on a user action, desktop only) and how releases are tagged. The shard docs follow under "The brok-obsidian shard".
 
 ### Fixed

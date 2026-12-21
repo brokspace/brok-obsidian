@@ -7,13 +7,14 @@ Two separate pieces. You need the first one for sure, the second only for a vaul
 | **Brokspace plugin** (in `plugin/`) | Adds the command "Brokspace: Search" to Obsidian. It runs `brok search` on this computer. | You want to search from inside Obsidian. |
 | **brok-obsidian shard** | Copies a vault that lives on another machine into a read-only folder here. | The vault is not synced to this computer. |
 
-Status: neither has a release yet, so install both from source (below). BRAT works once a release exists.
+Both are released: the plugin on bare `X.Y.Z` tags (install it with BRAT until it is in the community store),
+the shard on the [Shard Hub](https://hub.brokspace.org) as `brokspace/brok-obsidian`.
 
 ## 1. Requirements
 
-- Obsidian 1.4 or newer, on a desktop (Windows, macOS, Linux). Mobile is not supported.
+- Obsidian 1.8.7 or newer, on a desktop (Windows, macOS, Linux). Mobile is not supported.
 - [brok](https://brokspace.org/docs/getting-started) 0.20 or newer, and a workspace: a folder where you ran `brok init`.
-- To build from source: Node 24 and git. For the shard also Rust 1.89 or newer.
+- Only to build from source: Node 24 and git (plugin), Rust 1.89 or newer (shard).
 
 ## 2. Point brok at the vault
 
@@ -32,25 +33,26 @@ Settings in full: [Obsidian: memory and second brain](https://github.com/brokspa
 
 ## 3. Install the plugin
 
-### With BRAT (once there is a release)
+### With BRAT
 
-BRAT installs from the files attached to a GitHub release, so it works as soon as one exists.
+BRAT installs from the files attached to a GitHub release.
 
 1. Install **Obsidian42 - BRAT** from Settings > Community plugins > Browse, and turn it on.
 2. Command palette > **BRAT: Add a beta plugin for testing**.
-3. Enter `brokspace/brok-obsidian`, then **Add plugin**.
+3. Enter `brokspace/brok-obsidian`, pick the newest plugin version (a bare `X.Y.Z`, not "latest"), then
+   **Add plugin**.
 4. Turn on **Brokspace** under Settings > Community plugins.
 
-### Manually (works today)
+### Manually (from source)
 
 ```sh
 git clone https://github.com/brokspace/brok-obsidian
-cd brok-obsidian/plugin
+cd brok-obsidian
 npm ci
 npm run build
 ```
 
-Copy `main.js`, `manifest.json` and `styles.css` into `<your vault>/.obsidian/plugins/brokspace/` (create the
+Copy `main.js` (repository root), `plugin/manifest.json` and `plugin/styles.css` into `<your vault>/.obsidian/plugins/brokspace/` (create the
 folder). In Obsidian, turn on **Brokspace** under Settings > Community plugins (turn off Restricted mode first).
 
 ## 4. Configure the plugin
@@ -62,7 +64,7 @@ Settings > Brokspace:
 | brok program | `brok`. If Obsidian cannot find it (common on macOS), the full path: `which brok` shows it. |
 | Brokspace workspace | The absolute folder where you ran `brok init`. Leave empty if the vault itself is the workspace. |
 
-Press **Check**. It must say "brok ... is ready in ...". If it says the folder is not a workspace, run `brok init` there.
+Press **Check**. It should say "brok ... is ready in ...". If it says the folder is not a workspace, run `brok init` there.
 
 ## 5. First search
 
@@ -78,7 +80,7 @@ Only if the vault is not synced to this computer (Obsidian Sync, Syncthing, git 
 1. On the machine with the vault, install the **Local REST API** community plugin and copy its API key.
 2. Save its certificate from `<url>/obsidian-local-rest-api.crt` as `.brokspace/obsidian-ca.crt` in your workspace.
 3. `export OBSIDIAN_API_KEY=<the key>` in the shell where you start brok. Never put the key in `brok.yml`.
-4. `brok shard install https://github.com/brokspace/brok-obsidian` (builds from source; needs Rust).
+4. `brok shard install brokspace/brok-obsidian` (from the Shard Hub; brok asks you to approve its permissions).
 5. Add the settings from the [README](../README.md#set-it-up), then `brok restart`. The copy is made at start and every 15 minutes.
 6. Search as in section 5. The shard only reads your vault; it never changes it.
 
