@@ -1,4 +1,4 @@
-import { type App, Notice, SuggestModal } from 'obsidian';
+import { type App, Modal, Notice, SuggestModal } from 'obsidian';
 import { type Hit, MIN_QUERY, validQuery } from './brok';
 import { t } from './i18n';
 import { type Place, placeOf } from './paths';
@@ -82,7 +82,7 @@ export class SearchModal extends SuggestModal<Hit> {
     void this.choose(hit);
   }
 
-  /** Opens a vault note, or copies the path of a hit outside the vault. Reports failures with a Notice. */
+  /** Opens a vault note, or shows the path of a hit outside the vault. Reports failures with a Notice. */
   async choose(hit: Hit): Promise<void> {
     const place = this.place(hit);
     if (place.kind === 'vault') {
@@ -95,12 +95,7 @@ export class SearchModal extends SuggestModal<Hit> {
       if (!opened) new Notice(t('notice.gone', { path: cleanLine(place.path, 200) }));
       return;
     }
-    try {
-      await navigator.clipboard.writeText(place.absolute);
-      new Notice(t('notice.copied', { path: cleanLine(place.absolute, 200) }));
-    } catch {
-      new Notice(cleanLine(place.absolute, 300));
-    }
+    new PathModal(this.app, place.absolute).open();
   }
 
   onClose(): void {
@@ -112,5 +107,33 @@ export class SearchModal extends SuggestModal<Hit> {
 
   private place(hit: Hit): Place {
     return placeOf(hit.path, this.opener.workspace(), this.opener.vaultBase());
+  }
+}
+
+/**
+ * Shows the path of a result outside the vault as selected text, so it can be
+ * copied by hand.
+ */
+export class PathModal extends Modal {
+  constructor(
+    app: App,
+    readonly path: string,
+  ) {
+    super(app);
+  }
+
+  onOpen(): void {
+    this.titleEl.setText(t('path.title'));
+    this.contentEl.createEl('p', { text: t('path.desc') });
+    const field = this.contentEl.createEl('input', {
+      cls: 'brokspace-path-field',
+      attr: { type: 'text', readonly: 'true', 'aria-label': t('path.title') },
+    });
+    field.value = this.path;
+    field.select();
+  }
+
+  onClose(): void {
+    this.contentEl.empty();
   }
 }

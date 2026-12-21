@@ -69,7 +69,7 @@ Press **Check**. It must say "brok ... is ready in ...". If it says the folder i
 1. Open the command palette and run **Brokspace: Search**.
 2. Type at least two characters and wait a moment.
 3. Press Enter on a result. A note of the vault opens. A result outside the vault (code, for example) shows its
-   path, and Enter copies the path.
+   path, and Enter shows the path, selected, so you can copy it.
 
 ## 6. A vault on another machine (the shard)
 
