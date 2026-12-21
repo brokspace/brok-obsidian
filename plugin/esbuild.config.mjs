@@ -10,7 +10,7 @@ const production = process.argv[2] === 'production';
 const context = await esbuild.context({
   entryPoints: [here('src/main.ts')],
   bundle: true,
-  // Node built-ins (`node:child_process`, `node:path`...) stay external on this platform.
+  // The plugin imports no Node built-in; any that crept in would stay external here.
   platform: 'node',
   external: ['obsidian', 'electron', '@codemirror/*', '@lezer/*'],
   format: 'cjs',

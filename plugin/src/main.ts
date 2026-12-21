@@ -1,16 +1,30 @@
-import { homedir } from 'node:os';
-import { FileSystemAdapter, Notice, Plugin, TFile, getLanguage } from 'obsidian';
-import { BrokError, type Environment, type Hit, probe, search, systemEnvironment } from './brok';
+import { FileSystemAdapter, Notice, Plugin, TFile, getLanguage, requestUrl } from 'obsidian';
+import { BrokError, type Hit, type Http, MIN_BROK_VERSION, type Probe, probe, search } from './brok';
 import { setLanguage, t } from './i18n';
 import { type Opener, SearchModal } from './modal';
 import { cleanLine } from './sanitize';
-import { type BrokspaceSettings, DEFAULT_SETTINGS, expandHome, normalizeSettings } from './settings';
+import { type BrokspaceSettings, DEFAULT_SETTINGS, normalizeSettings } from './settings';
 import { BrokspaceSettingTab } from './settings-tab';
+
+/** Obsidian's `requestUrl`: no CORS, no Node modules. */
+const obsidianHttp: Http = async (request) => {
+  const response = await requestUrl({
+    url: request.url,
+    method: request.method,
+    headers: request.headers,
+    body: request.body,
+    contentType: request.body === undefined ? undefined : 'application/json',
+    throw: false,
+  });
+  return { status: response.status, text: response.text };
+};
 
 export default class BrokspacePlugin extends Plugin {
   settings: BrokspaceSettings = { ...DEFAULT_SETTINGS };
-  private readonly env: Environment = systemEnvironment(homedir());
-  /** Searches in flight, cancelled when the plugin is turned off. */
+  private readonly http: Http = obsidianHttp;
+  /** The workspace the running brok serves, from its last status. */
+  private served: Probe | null = null;
+  /** Requests in flight, cancelled when the plugin is turned off. */
   private readonly running = new Set<AbortController>();
 
   async onload(): Promise<void> {
@@ -30,6 +44,7 @@ export default class BrokspacePlugin extends Plugin {
   }
 
   async saveSettings(): Promise<void> {
+    this.served = null;
     await this.saveData(this.settings);
   }
 
@@ -38,13 +53,12 @@ export default class BrokspacePlugin extends Plugin {
     return adapter instanceof FileSystemAdapter ? adapter.getBasePath() : '';
   }
 
-  /** The workspace brok runs in: the setting, or the vault folder. */
+  /** The workspace of the running brok, once it has answered; the vault until then. */
   workspace(): string {
-    const configured = this.settings.workspace.trim();
-    return configured.length > 0 ? expandHome(configured, this.env.home) : this.vaultBase();
+    return this.served?.workspace ?? this.vaultBase();
   }
 
-  /** Runs brok with a signal that is cancelled when the plugin unloads. */
+  /** Runs a request with a signal that is cancelled when the plugin unloads. */
   async runCancellable<T>(work: (signal: AbortSignal) => Promise<T>, outer?: AbortSignal): Promise<T> {
     const controller = new AbortController();
     const forward = () => controller.abort();
@@ -59,26 +73,34 @@ export default class BrokspacePlugin extends Plugin {
   }
 
   runSearch(query: string, signal: AbortSignal): Promise<Hit[]> {
-    return this.runCancellable((own) => search(this.env, this.settings, this.workspace(), query, own), signal);
+    return this.runCancellable(async (own) => {
+      // The workspace is needed to tell vault notes from other files.
+      if (this.served === null) this.served = await probe(this.http, this.settings, own);
+      return search(this.http, this.settings, query, own);
+    }, signal);
   }
 
-  runProbe() {
-    return this.runCancellable((own) => probe(this.env, this.settings, this.workspace(), own));
+  async runProbe(): Promise<Probe> {
+    const found = await this.runCancellable((own) => probe(this.http, this.settings, own));
+    this.served = found;
+    return found;
   }
 
   describe(error: unknown): string {
     if (!(error instanceof BrokError)) return t('error.failed', { detail: cleanLine(String(error), 200) });
     switch (error.failure) {
-      case 'workspace':
-        return t('error.workspace', { path: cleanLine(error.detail, 200) });
-      case 'not-found':
-        return t('error.notFound', { path: cleanLine(error.detail, 200) });
+      case 'no-token':
+        return t('error.noToken');
+      case 'down':
+        return t('error.down', { port: this.settings.port, version: MIN_BROK_VERSION });
+      case 'token':
+        return t('error.token');
+      case 'too-old':
+        return t('error.tooOld', { version: MIN_BROK_VERSION });
       case 'timeout':
         return t('error.timeout', { secs: cleanLine(error.detail, 10) });
-      case 'too-large':
-        return t('error.tooLarge');
       case 'invalid':
-        return t('error.invalid');
+        return t('error.invalid', { version: MIN_BROK_VERSION });
       default:
         return t('error.failed', { detail: cleanLine(error.detail, 300) });
     }
@@ -87,6 +109,10 @@ export default class BrokspacePlugin extends Plugin {
   private openSearch(): void {
     if (this.vaultBase() === '') {
       new Notice(t('error.noVault'));
+      return;
+    }
+    if (this.settings.token.trim() === '') {
+      new Notice(t('error.noToken'));
       return;
     }
     const opener: Opener = {

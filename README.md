@@ -53,18 +53,26 @@ brok search "a word from one of your notes" # a note of your vault should appear
    `manifest.json` and `styles.css` from a [plugin release](https://github.com/brokspace/brok-obsidian/releases)
    into `<your vault>/.obsidian/plugins/brokspace/`.
 2. **Enable it.** Settings > Community plugins: turn off Restricted mode if needed, then turn on **Brokspace**.
-3. **Configure it.** Settings > Brokspace:
-   - **brok program**: `brok`, or the full path if Obsidian cannot find it (common on macOS: `which brok`
-     shows it, for example `/opt/homebrew/bin/brok`).
-   - **Brokspace workspace**: the absolute folder where you ran `brok init`. Leave it empty when the vault
-     itself is the workspace.
-   - Press **Check**. It should say that brok is ready in that folder.
-4. **Search.** Open the command palette and run **Brokspace: Search** (bind a hotkey under Settings > Hotkeys
+3. **Turn on brok's HTTP endpoint** (plugin 0.2.0 and newer need **brok 0.38.0 or newer**, the next brok
+   release). In your workspace:
+
+   ```sh
+   brok config set runtime.http.enabled true   # 127.0.0.1:7710; runtime.http.port changes the port
+   brok start                                  # or `brok restart` if it is already running
+   brok daemon token                           # prints the token for the plugin
+   ```
+
+4. **Configure it.** Settings > Brokspace:
+   - **Token**: paste what `brok daemon token` printed.
+   - **Port**: `7710`, unless you set `runtime.http.port`.
+   - Press **Check**. It should say that brok is ready in your workspace folder.
+5. **Search.** Open the command palette and run **Brokspace: Search** (bind a hotkey under Settings > Hotkeys
    if you like). Type at least two characters and wait a moment.
-5. **Open a result.** Enter on a note of the vault opens it. A result outside the vault (code in the workspace,
+6. **Open a result.** Enter on a note of the vault opens it. A result outside the vault (code in the workspace,
    for example) shows its path, selected, so you can copy it and open it elsewhere.
 
-Obsidian desktop only (Windows, macOS, Linux): the plugin starts a program, which mobile Obsidian cannot do.
+Obsidian desktop only (Windows, macOS, Linux): the plugin talks to the brok running on the same computer.
+brok must be running (`brok start`) for searches to work; the plugin says so when it is not.
 
 ## 2. Use it with the Brokspace VS Code extension
 
@@ -77,7 +85,7 @@ brok and the same workspace, so what you find in one you find in the other.
      (the same settings as the commands above) and **Check the vault** tells you whether the folder is a vault.
    - **Obsidian on another machine** configures the brok-obsidian shard (section 3) with a form: address,
      certificate and exclusions. It tells you when the shard is not installed.
-3. In Obsidian, set **Brokspace workspace** to the same folder you opened in VS Code.
+3. In that folder, turn on the HTTP endpoint and paste `brok daemon token` into the Obsidian plugin (section 1).
 
 Memories you or your coding agents save in VS Code with the `obsidian` scope are notes of your vault, so the
 plugin finds and opens them; code results show their path for you to open in VS Code.
@@ -113,21 +121,19 @@ The shard adds no new brok commands; it works through brok's event bus.
 
 ## Disclosures
 
-- **Runs a local program (`child_process`).** This is the plugin's whole purpose: it is a front end for the local
-  brok CLI. It starts the `brok` executable on this computer (the "brok program" setting: a command name looked up
-  on PATH by the system, or an absolute path) with `child_process.execFile` only, never `exec` or `spawn` with a
-  shell, from the home folder (never the workspace), with a fixed argument list (`brok search --json ...`, and
-  `brok status --json` for **Check**). The search text is passed as one argument and is never interpreted by a
-  shell.
-- **What it reads.** brok's JSON output only. The plugin does not use `fs` or read files itself; a missing
-  workspace folder or brok program is reported from brok's error and `execFile`'s `ENOENT`. Notes are opened
-  through Obsidian's vault API. brok itself
-  reads the Brokspace workspace and, if you configured it, the vault.
-- **No network.** The plugin makes no network request and sends nothing anywhere. (brok is a separate program
-  with its own settings.)
+- **Starts no program.** Since 0.2.0 the plugin has no `child_process`, `node:os` or `node:path` use; the built
+  `main.js` contains none of them. It talks to the brok you already run.
+- **Loopback requests only.** With Obsidian's `requestUrl` it sends `GET /v1/status` and `POST /v1/search` to
+  `http://127.0.0.1:<port>` (brok's opt-in, read-only HTTP endpoint, brok 0.38.0 or newer), with the token from
+  `brok daemon token` as a bearer token. Nothing is sent to any other address, and there is no analytics. (brok is
+  a separate program with its own settings.)
+- **What it reads.** brok's JSON answers only. The plugin does not use `fs` or read files itself. Notes are opened
+  through Obsidian's vault API. brok itself reads the Brokspace workspace and, if you configured it, the vault.
+- **The token** is stored in the plugin's data (`data.json`) in this vault. It only lets a program on this
+  computer search that workspace; `brok daemon token --rotate` replaces it.
 - **No clipboard access.** A result outside the vault is not opened; its path is shown, selected, in a small
   window so you can copy it yourself. The plugin never reads or writes the clipboard.
-- **Desktop only** (`isDesktopOnly: true`): starting a program is not possible on mobile.
+- **Desktop only** (`isDesktopOnly: true`): brok runs on the same computer as Obsidian.
 - Settings are stored with Obsidian's plugin data (`data.json`); no `localStorage`.
 
 ## Releases
