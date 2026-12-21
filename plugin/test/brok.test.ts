@@ -1,32 +1,11 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import * as nodePath from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  BrokError,
-  type Environment,
-  type ExecFile,
-  MAX_QUERY,
-  parseHits,
-  probe,
-  search,
-  searchArguments,
-  systemEnvironment,
-  validQuery,
-} from '../src/brok';
+import { describe, expect, it } from 'vitest';
+import { BrokError, type Http, type HttpRequest, MAX_QUERY, parseHits, probe, search, validQuery } from '../src/brok';
 import { DEFAULT_SETTINGS } from '../src/settings';
 
-const settings = { ...DEFAULT_SETTINGS, brokPath: '/opt/brok', limit: 7, timeoutSecs: 9 };
+(globalThis as { window?: unknown }).window = globalThis;
 
-function fakeEnv(execFile: ExecFile, extra: Partial<Environment> = {}): Environment {
-  return {
-    execFile,
-    env: { PATH: '/usr/bin' },
-    platform: 'linux',
-    home: '/home/me',
-    ...extra,
-  };
-}
+const token = 'f'.repeat(64);
+const settings = { ...DEFAULT_SETTINGS, port: 7799, token, limit: 7, timeoutSecs: 9 };
 
 const document = JSON.stringify({
   hits: [
@@ -36,6 +15,15 @@ const document = JSON.stringify({
     { path: 'b.rs', start_line: 0, end_line: -4, content: 5 },
   ],
 });
+
+function answering(status: number, text: string, seen: HttpRequest[] = []): Http {
+  return (request) => {
+    seen.push(request);
+    return Promise.resolve({ status, text });
+  };
+}
+
+const signal = () => new AbortController().signal;
 
 describe('parseHits', () => {
   it('reads hits and drops what is not one', () => {
@@ -60,137 +48,65 @@ describe('validQuery', () => {
   });
 });
 
-describe('searchArguments', () => {
-  it('ends the options before the query', () => {
-    expect(searchArguments('--help; rm -rf ~', 5, '/w')).toEqual([
-      'search', '--json', '-n', '5', '-C', '/w', '--', '--help; rm -rf ~',
-    ]);
-  });
-});
-
 describe('search', () => {
-  it('runs the configured program with arguments, no shell, away from the workspace', async () => {
-    const calls: { file: string; args: string[]; cwd: string; timeout: number }[] = [];
-    const env = fakeEnv((file, args, options, callback) => {
-      calls.push({ file, args, cwd: options.cwd, timeout: options.timeout });
-      callback(null, document, '');
-    });
-    const hits = await search(env, settings, '/work', 'idempotent orders', new AbortController().signal);
+  it('posts the query as JSON to the loopback address with the token', async () => {
+    const seen: HttpRequest[] = [];
+    const hits = await search(answering(200, document, seen), settings, '--help; rm -rf ~', signal());
     expect(hits).toHaveLength(2);
-    expect(calls).toEqual([
+    expect(seen).toEqual([
       {
-        file: '/opt/brok',
-        args: ['search', '--json', '-n', '7', '-C', '/work', '--', 'idempotent orders'],
-        cwd: '/home/me',
-        timeout: 9000,
+        url: 'http://127.0.0.1:7799/v1/search',
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: '--help; rm -rf ~', limit: 7 }),
       },
     ]);
   });
 
-  it('says when brok reports the workspace folder is missing', async () => {
-    const env = fakeEnv((_f, _a, _o, cb) =>
-      cb(Object.assign(new Error('exit 1'), { code: 1 }), '', 'error: /nope: No such file or directory (os error 2)'));
-    await expect(search(env, settings, '/nope', 'query', new AbortController().signal)).rejects.toMatchObject({ failure: 'workspace' });
-    await expect(probe(env, settings, '/nope', new AbortController().signal)).rejects.toMatchObject({ failure: 'workspace' });
-  });
-
-  const failing = (error: object, stderr = ''): Environment =>
-    fakeEnv((_file, _args, _options, callback) => callback(Object.assign(new Error('boom'), error), '', stderr));
-
   it('names each way it can fail', async () => {
-    const signal = new AbortController().signal;
-    const failure = (env: Environment) => search(env, settings, '/w', 'query', signal).catch((e: BrokError) => e.failure);
-    expect(await failure(failing({ code: 'ENOENT' }))).toBe('not-found');
-    expect(await failure(failing({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' }))).toBe('too-large');
-    expect(await failure(failing({ killed: true }))).toBe('timeout');
-    expect(await failure(failing({ code: 2 }, 'error: no workspace'))).toBe('failed');
-    expect(await failure(fakeEnv((_f, _a, _o, cb) => cb(null, 'nope', '')))).toBe('invalid');
+    const failure = (http: Http, s = settings) => search(http, s, 'query', signal()).catch((e: BrokError) => e.failure);
+    expect(await failure(answering(200, document), { ...settings, token: '' })).toBe('no-token');
+    expect(await failure(() => Promise.reject(new Error('net::ERR_CONNECTION_REFUSED')))).toBe('down');
+    expect(await failure(answering(401, '{"error":"wrong token"}'))).toBe('token');
+    expect(await failure(answering(404, ''))).toBe('too-old');
+    expect(await failure(answering(500, '{"error":"search failed"}'))).toBe('failed');
+    expect(await failure(answering(200, 'nope'))).toBe('invalid');
   });
 
   it('puts what brok said in a failure, cleaned', async () => {
     const bell = String.fromCharCode(7);
-    const error = await search(failing({ code: 2 }, `error:${bell} no workspace\nhere`), settings, '/w', 'query', new AbortController().signal).catch((e: unknown) => e);
+    const error = await search(answering(500, JSON.stringify({ error: `bad${bell}\nthing` })), settings, 'q', signal()).catch(
+      (e: unknown) => e,
+    );
     expect(error).toBeInstanceOf(BrokError);
-    expect((error as BrokError).detail).toBe('error:\ufffd no workspace here');
+    expect((error as BrokError).detail).toBe('bad� thing');
   });
 
   it('is aborted, not failed, when the signal fires', async () => {
     const controller = new AbortController();
-    const env = fakeEnv((_f, _a, _o, callback) => {
-      controller.abort();
-      callback(Object.assign(new Error('The operation was aborted'), { name: 'AbortError' }), '', '');
-    });
-    await expect(search(env, settings, '/w', 'query', controller.signal)).rejects.toMatchObject({ failure: 'aborted' });
-    await expect(search(env, settings, '/w', 'query', controller.signal)).rejects.toMatchObject({ failure: 'aborted' });
+    const never: Http = () => new Promise(() => undefined);
+    const pending = search(never, settings, 'query', controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ failure: 'aborted' });
+    await expect(search(never, settings, 'query', controller.signal)).rejects.toMatchObject({ failure: 'aborted' });
+  });
+
+  it('gives up after the time limit', async () => {
+    const never: Http = () => new Promise(() => undefined);
+    await expect(search(never, { ...settings, timeoutSecs: 0.01 }, 'query', signal())).rejects.toMatchObject({ failure: 'timeout' });
   });
 });
 
 describe('probe', () => {
-  it('reports the version and whether the folder is a workspace', async () => {
-    let args: string[] = [];
-    const env = fakeEnv((_f, a, _o, cb) => { args = a; cb(null, '{"version":"0.26.0","initialized":true}', ''); });
-    expect(await probe(env, settings, '/w', new AbortController().signal)).toEqual({ version: '0.26.0', initialized: true });
-    expect(args).toEqual(['status', '--json', '-C', '/w']);
-    const none = fakeEnv((_f, _a, _o, cb) => cb(null, '{"version":"0.26.0","initialized":false}', ''));
-    expect((await probe(none, settings, '/w', new AbortController().signal)).initialized).toBe(false);
-  });
-});
-
-describe('program lookup', () => {
-  it('starts the configured name as is, on every system, and leaves PATH lookup to the system', async () => {
-    for (const platform of ['win32', 'linux'] as const) {
-      let file = '';
-      const env = fakeEnv((f, _a, _o, cb) => { file = f; cb(null, '{"hits":[]}', ''); }, { platform });
-      await search(env, { ...settings, brokPath: 'brok' }, '/w', 'query', new AbortController().signal);
-      expect(file).toBe('brok');
-    }
-  });
-});
-
-// A real child process, with a stand-in for brok, to prove the arguments reach
-// it untouched. Skipped where a shell script cannot be the program.
-describe.skipIf(process.platform === 'win32')('with a stand-in brok program', () => {
-  let dir: string;
-  let program: string;
-  let log: string;
-
-  beforeAll(() => {
-    dir = mkdtempSync(nodePath.join(tmpdir(), 'brokspace-plugin-'));
-    program = nodePath.join(dir, 'brok');
-    log = nodePath.join(dir, 'args.txt');
-    writeFileSync(
-      program,
-      `#!/bin/sh
-for a in "$@"; do printf '%s\\n' "$a"; done > "${log}"
-printf '%s' '{"hits":[{"path":"Notes/a.md","start_line":2,"end_line":2,"content":"x"}]}'
-`,
-    );
-    chmodSync(program, 0o755);
-    mkdirSync(nodePath.join(dir, 'work'));
-  });
-
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
-
-  it('passes a hostile query as one argument', async () => {
-    const query = '$(touch pwned); `id` "quoted" --json';
-    const hits = await search(
-      systemEnvironment(dir),
-      { ...settings, brokPath: program },
-      nodePath.join(dir, 'work'),
-      query,
-      new AbortController().signal,
-    );
-    expect(hits).toHaveLength(1);
-    const args = readFileSync(log, 'utf8').split('\n');
-    expect(args.slice(0, 2)).toEqual(['search', '--json']);
-    expect(args).toContain('--');
-    expect(args[args.indexOf('--') + 1]).toBe(query);
-    expect(() => readFileSync(nodePath.join(dir, 'pwned'))).toThrow();
-  });
-
-  it('reports a program that does not exist', async () => {
-    await expect(
-      search(systemEnvironment(dir), { ...settings, brokPath: nodePath.join(dir, 'missing') }, dir, 'query', new AbortController().signal),
-    ).rejects.toMatchObject({ failure: 'not-found' });
+  it('reports the version, the workspace and whether it is initialized', async () => {
+    const seen: HttpRequest[] = [];
+    const body = '{"version":"0.38.0","api":1,"initialized":true,"workspace":"/home/me/work"}';
+    expect(await probe(answering(200, body, seen), settings, signal())).toEqual({
+      version: '0.38.0',
+      initialized: true,
+      workspace: '/home/me/work',
+    });
+    expect(seen[0]).toMatchObject({ url: 'http://127.0.0.1:7799/v1/status', method: 'GET', body: undefined });
+    await expect(probe(answering(200, '{"version":"0.38.0"}'), settings, signal())).rejects.toMatchObject({ failure: 'invalid' });
   });
 });

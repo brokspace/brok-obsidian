@@ -1,20 +1,23 @@
 # Brokspace for Obsidian
 
 Search your code, decisions and notes with [Brokspace](https://github.com/brokspace/brok) from inside an
-Obsidian vault. The plugin runs `brok search --json` on **this computer** and shows the results; choosing a
-result that is a note of the vault opens it.
+Obsidian vault. The plugin asks the brok running on **this computer** (its read-only HTTP endpoint on
+`127.0.0.1`) and shows the results; choosing a result that is a note of the vault opens it. It starts no program.
 
 > Released on bare `X.Y.Z` tags of this repository and submitted to the community plugin store. See the
-> [Disclosures](../README.md#disclosures) for what it runs and reads. It lives in the folder `plugin/` of the
+> [Disclosures](../README.md#disclosures) for what it sends and reads. It lives in the folder `plugin/` of the
 > [brok-obsidian](https://github.com/brokspace/brok-obsidian) repository, which also holds a
 > [shard](../README.md#the-brok-obsidian-shard-reference) that mirrors a remote vault.
 
-Desktop only (`isDesktopOnly: true`): it starts a program, which mobile Obsidian cannot do.
+Desktop only (`isDesktopOnly: true`): brok runs on the same computer as Obsidian.
 
 ## What you need
 
-- [brok](https://github.com/brokspace/brok) installed, and a Brokspace workspace (a folder where you ran
-  `brok init`). Tested with brok 0.20 and newer.
+- [brok](https://github.com/brokspace/brok) **0.38.0 or newer** (the next brok release; plugin 0.1.x works with
+  older brok) and a Brokspace workspace (a folder where you ran `brok init`).
+- brok running with its HTTP endpoint on, in that workspace:
+  `brok config set runtime.http.enabled true`, then `brok start` (or `brok restart`). `brok daemon token`
+  prints the token to paste into the settings.
 - To find your **vault notes** as well as your code, let brok read the vault
   ([Obsidian: searching the whole vault](https://github.com/brokspace/brok/blob/staging/docs/obsidian.md#searching-the-whole-vault)):
   `brok config set memory.obsidian.vault <your vault>` and `brok config set memory.obsidian.search vault`.
@@ -47,8 +50,8 @@ repository only for the plugin is proposed in [#25](https://github.com/brokspace
 
 ## Use it
 
-1. Open the settings of **Brokspace** and check them (below). **Check** runs brok in the workspace and tells you
-   what it found.
+1. Open the settings of **Brokspace**, paste the token and press **Check**: it asks the running brok for its
+   status and tells you which workspace it serves.
 2. Run the command **Brokspace: Search** from the command palette. It has no default hotkey; bind one under
    Settings > Hotkeys if you like.
 3. Type at least two characters and wait a moment: results appear as brok answers. Enter opens a note of the
@@ -62,30 +65,26 @@ there is no line to jump to inside it. Other chunks keep their `path:line` in th
 
 | Setting | Default | |
 |---|---|---|
-| brok program | `brok` | The command name, looked up on `PATH`, or the **absolute** path of the executable. A relative path with folders is refused: it would run a file from the workspace. On macOS, Obsidian often starts without your shell's `PATH`: use the full path (`/opt/homebrew/bin/brok`). On Windows only `brok.exe` is started (not a `.cmd` shim). |
-| Brokspace workspace | the vault folder | An absolute path (or `~/...`) to the folder where `brok init` was run. Leave it empty when the vault itself is the workspace. |
+| Port | 7710 | brok's `runtime.http.port`. Only `127.0.0.1` is ever called. |
+| Token | empty | What `brok daemon token` prints in the workspace (hexadecimal). Searches are refused until it is set. |
 | Results | 10 | 1 to 50. |
-| Time limit | 30 s | 5 to 300. A search that takes longer is stopped. |
+| Time limit | 30 s | 5 to 300. A search that takes longer is abandoned. |
 
 Invalid values are explained under the field and are not saved. A `data.json` that holds anything invalid
 falls back to the defaults one value at a time.
 
 ## What it does and does not do
 
-- **Sends nothing anywhere.** The plugin makes no network request and has no analytics. The only thing it
-  runs is your `brok`, with `search --json`. (A brok you configured for a remote service is brok's business,
-  not the plugin's; `brok search` itself reads the local index.)
+- **Talks to 127.0.0.1 only.** With Obsidian's `requestUrl` it sends `GET /v1/status` and `POST /v1/search` to
+  brok on this computer, with your token. No other address, no analytics. (A brok you configured for a remote
+  service is brok's business, not the plugin's; a search itself reads the local index.)
+- **Starts no program.** No `child_process`, `node:os` or `node:path`: the built `main.js` has none of them.
 - **Reads only.** It never writes to the vault, the workspace or brok's configuration, and it does not run
   `brok ask`, which would call an LLM.
-- **No shell.** The program starts with an argument list, so your query cannot be taken for a command. The query
-  comes after `--`, so one that starts with `-` is still a query. Output is limited to 8 MiB and the time to your
-  setting; a search you no longer want (you kept typing, or closed the window) is stopped, and so are all of them
-  when the plugin is turned off.
+- **Your query is data.** It is sent as a JSON string, never interpreted. A search you no longer want (you kept
+  typing, or closed the window) is abandoned, and so are all of them when the plugin is turned off.
 - **Results are text, not markup.** Names and snippets are shown as plain text, with control, bidirectional and
   invisible characters replaced.
-- **Runs away from the workspace.** brok is started from your home folder and told the workspace with `-C`, so a
-  file called `brok` in a repository is never found by name. On Windows the plugin looks the name up on `PATH`
-  itself, for the same reason.
 - **Only notes of this vault open in Obsidian.** The path of a result is mapped to the vault folder; a result
   outside it (or with `..` in it) is never opened.
 

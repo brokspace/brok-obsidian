@@ -44,3 +44,5 @@ export class Modal {
   }
   onOpen(): void {}
 }
+
+export const Platform = { isWin: false, isMacOS: false };

@@ -1,4 +1,4 @@
-import { type App, Modal, Notice, SuggestModal } from 'obsidian';
+import { type App, Modal, Notice, Platform, SuggestModal } from 'obsidian';
 import { type Hit, MIN_QUERY, validQuery } from './brok';
 import { t } from './i18n';
 import { type Place, placeOf } from './paths';
@@ -106,7 +106,8 @@ export class SearchModal extends SuggestModal<Hit> {
   }
 
   private place(hit: Hit): Place {
-    return placeOf(hit.path, this.opener.workspace(), this.opener.vaultBase());
+    // brok runs on this computer, so its paths are this system's.
+    return placeOf(hit.path, this.opener.workspace(), this.opener.vaultBase(), Platform.isWin ? 'win32' : 'posix', Platform.isWin || Platform.isMacOS);
   }
 }
 

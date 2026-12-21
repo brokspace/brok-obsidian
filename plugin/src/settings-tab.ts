@@ -3,19 +3,20 @@ import { cleanLine } from './sanitize';
 import { t } from './i18n';
 import type BrokspacePlugin from './main';
 import {
+  DEFAULT_PORT,
   LIMIT_RANGE,
+  PORT_RANGE,
   type Problem,
   TIMEOUT_RANGE,
-  brokPathProblem,
+  tokenProblem,
   wholeNumberProblem,
-  workspaceProblem,
 } from './settings';
 
-type FieldKey = 'brokPath' | 'workspace' | 'limit' | 'timeoutSecs';
+type FieldKey = 'port' | 'token' | 'limit' | 'timeoutSecs';
 
 interface Field {
   key: FieldKey;
-  name: 'settings.brokPath' | 'settings.workspace' | 'settings.limit' | 'settings.timeout';
+  name: 'settings.port' | 'settings.token' | 'settings.limit' | 'settings.timeout';
   check: (value: string) => Problem | null;
   placeholder: () => string;
 }
@@ -34,13 +35,13 @@ export class BrokspaceSettingTab extends PluginSettingTab {
   ) {
     super(app, plugin);
     this.fields = [
-      { key: 'brokPath', name: 'settings.brokPath', check: brokPathProblem, placeholder: () => 'brok' },
       {
-        key: 'workspace',
-        name: 'settings.workspace',
-        check: workspaceProblem,
-        placeholder: () => this.plugin.vaultBase(),
+        key: 'port',
+        name: 'settings.port',
+        check: (value) => wholeNumberProblem(value, PORT_RANGE),
+        placeholder: () => String(DEFAULT_PORT),
       },
+      { key: 'token', name: 'settings.token', check: tokenProblem, placeholder: () => '' },
       {
         key: 'limit',
         name: 'settings.limit',
@@ -59,6 +60,7 @@ export class BrokspaceSettingTab extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       { name: t('settings.privacy.name'), desc: t('settings.privacy'), searchable: false },
+      { name: t('settings.setup.name'), desc: t('settings.setup'), searchable: false },
       ...this.fields.map(
         (field): SettingDefinitionItem => ({
           name: t(`${field.name}.name`),
@@ -99,13 +101,14 @@ export class BrokspaceSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl('p', { text: t('settings.privacy') });
+    containerEl.createEl('p', { text: t('settings.setup') });
     for (const field of this.fields) this.field(field);
     this.addCheckButton(new Setting(containerEl).setName(t('settings.check.name')).setDesc(t('settings.check.desc')));
   }
 
   private apply(key: FieldKey, value: string): void {
-    if (key === 'limit' || key === 'timeoutSecs') this.plugin.settings[key] = Number(value);
-    else this.plugin.settings[key] = value.trim();
+    if (key === 'token') this.plugin.settings.token = value.trim();
+    else this.plugin.settings[key] = Number(value);
   }
 
   private addCheckButton(setting: Setting): void {
@@ -114,7 +117,7 @@ export class BrokspaceSettingTab extends PluginSettingTab {
         button.setDisabled(true);
         try {
           const found = await this.plugin.runProbe();
-          const path = cleanLine(this.plugin.workspace(), 200);
+          const path = cleanLine(found.workspace, 200);
           new Notice(
             found.initialized
               ? t('settings.check.ok', { version: found.version, path })
