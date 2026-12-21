@@ -1,4 +1,3 @@
-import * as nodePath from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrokError, type Hit } from '../src/brok';
 import { type Opener, PathModal, SearchModal } from '../src/modal';
@@ -7,8 +6,9 @@ import { notices, opened } from './stubs/obsidian';
 (globalThis as { window?: unknown }).window = globalThis;
 
 // Paths are built for the system the tests run on (the modal maps them with it).
-const VAULT = nodePath.resolve('/v');
-const WORK = nodePath.resolve('/w');
+// POSIX paths: the Obsidian stub's Platform says neither Windows nor macOS.
+const VAULT = '/v';
+const WORK = '/w';
 
 const hit = (path: string, startLine = 4): Hit => ({
   path,
@@ -39,14 +39,14 @@ beforeEach(() => {
 
 describe('SearchModal', () => {
   it('does not search for a short query', async () => {
-    const searcher = vi.fn(async () => [hit(nodePath.join(VAULT, 'a.md'))]);
+    const searcher = vi.fn(async () => [hit(`${VAULT}/a.md`)]);
     const modal = new SearchModal({} as never, searcher, opener());
     expect(await modal.getSuggestions(' a')).toEqual([]);
     expect(searcher).not.toHaveBeenCalled();
   });
 
   it('searches once when typing pauses, not for every key', async () => {
-    const searcher = vi.fn(async (_q: string, _s: AbortSignal) => [hit(nodePath.join(VAULT, 'a.md'))]);
+    const searcher = vi.fn(async (_q: string, _s: AbortSignal) => [hit(`${VAULT}/a.md`)]);
     const modal = new SearchModal({} as never, searcher, opener());
     const first = modal.getSuggestions('ord');
     const second = modal.getSuggestions('orde');
@@ -85,20 +85,20 @@ describe('SearchModal', () => {
   it('opens a note of the vault at the line of the result', async () => {
     const openNote = vi.fn(async () => true);
     const modal = new SearchModal({} as never, async () => [], opener({ openNote }));
-    await modal.choose(hit(nodePath.join(VAULT, 'Notes', 'a.md'), 7));
+    await modal.choose(hit(`${VAULT}/Notes/a.md`, 7));
     expect(openNote).toHaveBeenCalledWith('Notes/a.md', 7);
   });
 
   it('says so when the note is gone from the vault', async () => {
     const modal = new SearchModal({} as never, async () => [], opener({ openNote: async () => false }));
-    await modal.choose(hit(nodePath.join(VAULT, 'Notes', 'a.md')));
+    await modal.choose(hit(`${VAULT}/Notes/a.md`));
     expect(notices).toHaveLength(1);
   });
 
   it('shows the path of a result outside the vault instead of opening it', async () => {
     const openNote = vi.fn(async () => true);
     const modal = new SearchModal({} as never, async () => [], opener({ openNote }));
-    const outside = nodePath.resolve('/home/me/code/src/main.rs');
+    const outside = '/home/me/code/src/main.rs';
     await modal.choose(hit(outside));
     expect(openNote).not.toHaveBeenCalled();
     expect(opened).toHaveLength(1);
