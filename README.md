@@ -27,8 +27,8 @@ another machine. The two are separate and have their own checks and releases.
   reads the Brokspace workspace and, if you configured it, the vault.
 - **No network.** The plugin makes no network request and sends nothing anywhere. (brok is a separate program
   with its own settings.)
-- **Clipboard.** Only written, and only when you choose a result outside the vault: its path is copied so you can
-  open it elsewhere, with `navigator.clipboard.writeText`. The plugin never reads the clipboard.
+- **No clipboard access.** A result outside the vault is not opened; its path is shown, selected, in a small
+  window so you can copy it yourself. The plugin never reads or writes the clipboard.
 - **Desktop only** (`isDesktopOnly: true`): starting a program is not possible on mobile.
 - Settings are stored with Obsidian's plugin data (`data.json`); no `localStorage`.
 

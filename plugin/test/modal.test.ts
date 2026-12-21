@@ -1,8 +1,8 @@
 import * as nodePath from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrokError, type Hit } from '../src/brok';
-import { type Opener, SearchModal } from '../src/modal';
-import { notices } from './stubs/obsidian';
+import { type Opener, PathModal, SearchModal } from '../src/modal';
+import { notices, opened } from './stubs/obsidian';
 
 (globalThis as { window?: unknown }).window = globalThis;
 
@@ -33,6 +33,7 @@ function opener(overrides: Partial<Opener> = {}): Opener {
 
 beforeEach(() => {
   notices.length = 0;
+  opened.length = 0;
   vi.useRealTimers();
 });
 
@@ -94,17 +95,13 @@ describe('SearchModal', () => {
     expect(notices).toHaveLength(1);
   });
 
-  it('copies the path of a result outside the vault instead of opening it', async () => {
-    const copied: string[] = [];
-    Object.defineProperty(globalThis, 'navigator', {
-      value: { clipboard: { writeText: async (text: string) => void copied.push(text) } },
-      configurable: true,
-    });
+  it('shows the path of a result outside the vault instead of opening it', async () => {
     const openNote = vi.fn(async () => true);
     const modal = new SearchModal({} as never, async () => [], opener({ openNote }));
     const outside = nodePath.resolve('/home/me/code/src/main.rs');
     await modal.choose(hit(outside));
     expect(openNote).not.toHaveBeenCalled();
-    expect(copied).toEqual([outside]);
+    expect(opened).toHaveLength(1);
+    expect((opened[0] as unknown as PathModal).path).toBe(outside);
   });
 });

@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Plugin 0.1.4
+
+Removes the "Clipboard Access" behavior alert of the Obsidian plugin store ([#64](https://github.com/brokspace/brok-obsidian/issues/64)).
+
+- Choosing a result outside the vault no longer copies its path with `navigator.clipboard`: a small window shows the path, selected, so you can copy it yourself. The built `main.js` has no clipboard reference.
+- The "Shell Execution" alert stays: the plugin still starts `brok` with `child_process.execFile` (no shell). brok offers no local HTTP endpoint the plugin could call with `requestUrl` instead; its bus listens on a Unix socket or Windows named pipe only. See #64 for what brok would need.
+
 ### Plugin 0.1.3
 
 Fixes from the Obsidian automated plugin review.

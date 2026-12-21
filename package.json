@@ -1,6 +1,6 @@
 {
   "name": "brokspace-obsidian",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "private": true,
   "description": "The Brokspace Obsidian plugin (sources in plugin/). `npm ci && npm run build` at the root builds the released main.js",
   "license": "MIT",
